@@ -55,10 +55,9 @@ nav button[aria-current=true]{color:var(--g);box-shadow:inset 0 3px 0 var(--g)}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 <script>
 firebase.initializeApp({apiKey:"AIzaSyDpaTEYUI3pgwuFnDofk3pt5UjwpPHZyLE",authDomain:"equb-875d9.firebaseapp.com",projectId:"equb-875d9",storageBucket:"equb-875d9.firebasestorage.app",messagingSenderId:"304615923307",appId:"1:304615923307:web:67fce2fc8e11248e945b2e"});
-var auth=firebase.auth(),db=firebase.firestore(),storage=firebase.storage();
+var auth=firebase.auth(),db=firebase.firestore();
 var RULES="ወደ እጣ ለመግባት የዕለቱ ክፍያ ሙሉ መከፈል አለበት። አንድ ቁጥር የተጋሩ ከሆነ ቢያንስ አንዱ ከከፈለ ቁጥሩ ይገባል፤ ያልከፈለው ድርሻ አይከፈለውም።\nእቁቡ የደረሰው ሰው ቼክ አስይዞ ይወስዳል።\nቢያንስ አንድ እቁብ የሚጥል አባል በዋስነት መፈረም አለበት።\nእቁቡን ያቋረጠ ሰው በዙሩ መጨረሻ የአገልግሎት ክፍያ ከፍሎ ድርሻውን ይወስዳል።";
 var U=null,PH="",E=null,CODE="",ref=null,unsub=null,tab="today",loading=true,rolling="",delId="",payFor="",advFor="";
 function $(i){return document.getElementById(i)}
@@ -130,7 +129,7 @@ function paymentHistory(m){
 return '<h2>የክፍያ ታሪክ</h2><div id="myPayments" class="card"><p class="note">የክፍያ ታሪክ በመጫን ላይ…</p></div>';
 }
 function paymentSubmit(m){
-return '<div class="card"><b>ክፍያ አስገባ</b><label for="payAmount">የከፈሉት መጠን (ብር)</label><input id="payAmount" type="number" min="1" step="0.01" value="'+due(m)+'"><label for="payMethod">የክፍያ አይነት</label><select id="payMethod"><option value="bank">ባንክ</option><option value="cash">ካሽ</option></select><label for="payReceipt">የባንክ ደረሰኝ Screenshot / Image</label><input id="payReceipt" type="file" accept="image/*"><p class="note">በባንክ ከከፈሉ ደረሰኙን መጫን ግዴታ ነው። ክፍያው Admin እስኪያረጋግጥ ድረስ Pending ይሆናል።</p><button id="submitPayment" data-member="'+esc(m.id)+'" style="width:100%">ክፍያ ላክ</button><p id="paymentMsg" class="note"></p></div>';
+return '<div class="card"><b>ክፍያ አስገባ</b><label for="payAmount">የከፈሉት መጠን (ብር)</label><input id="payAmount" type="number" min="1" step="0.01" value="'+due(m)+'"><label for="payMethod">የክፍያ አይነት</label><select id="payMethod"><option value="bank">ባንክ</option><option value="cash">ካሽ</option></select><label for="payReceipt">የባንክ ደረሰኝ Screenshot / Image</label><input id="payReceipt" type="file" accept="image/*"><p class="note">በባንክ ከከፈሉ ደረሰኙን መጫን ግዴታ ነው። ምስሉ በራሱ ይጠቃለላል፤ ክፍያው Admin እስኪያረጋግጥ ድረስ Pending ይሆናል።</p><button id="submitPayment" data-member="'+esc(m.id)+'" style="width:100%">ክፍያ ላክ</button><p id="paymentMsg" class="note"></p></div>';
 }
 function adminPaymentRequests(){
 return '<h2>የክፍያ ማረጋገጫዎች</h2><div id="adminPayments" class="card"><p class="note">የተላኩ ክፍያዎችን በመጫን ላይ…</p></div>';
@@ -139,7 +138,7 @@ function loadPaymentLists(){
 if(!E||!CODE)return;
 var col=db.collection('equbs').doc(CODE).collection('paymentRequests');
 if(E.adminUid==U.uid){
-col.orderBy('createdAt','desc').limit(100).get().then(function(snap){var box=$('adminPayments');if(!box)return;if(snap.empty){box.innerHTML='<p class="note">ገና የተላከ ክፍያ የለም።</p>';return;}box.innerHTML=snap.docs.map(function(d){var r=d.data(),m=E.members.filter(function(x){return x.id==r.memberId})[0];return '<div class="hist" style="display:block"><b>'+esc(m?m.name:r.memberName||'አባል')+'</b> · ቀን '+esc(r.day)+' · '+money(r.amount)+' · '+(r.method=='bank'?'ባንክ':'ካሽ')+'<br><span class="tag '+(r.status=='approved'?'p':r.status=='rejected'?'u':'w')+'">'+(r.status=='approved'?'ተፈቅዷል':r.status=='rejected'?'ተከልክሏል':'በመጠባበቅ ላይ')+'</span>'+(r.receiptUrl?'<p><a href="'+esc(r.receiptUrl)+'" target="_blank" rel="noopener">ደረሰኙን ክፈት</a></p>':'')+(r.status=='pending'?'<div class="row" style="margin-top:8px"><button data-approve="'+d.id+'">አጽድቅ</button><button class="alt" data-reject="'+d.id+'">ከልክል</button></div>':'')+'</div>'}).join('');}).catch(function(e){var box=$('adminPayments');if(box)box.textContent='የክፍያ ዝርዝር መጫን አልተቻለም፡ '+e.code;});
+col.orderBy('createdAt','desc').limit(100).get().then(function(snap){var box=$('adminPayments');if(!box)return;if(snap.empty){box.innerHTML='<p class="note">ገና የተላከ ክፍያ የለም።</p>';return;}box.innerHTML=snap.docs.map(function(d){var r=d.data(),m=E.members.filter(function(x){return x.id==r.memberId})[0];return '<div class="hist" style="display:block"><b>'+esc(m?m.name:r.memberName||'አባል')+'</b> · ቀን '+esc(r.day)+' · '+money(r.amount)+' · '+(r.method=='bank'?'ባንክ':'ካሽ')+'<br><span class="tag '+(r.status=='approved'?'p':r.status=='rejected'?'u':'w')+'">'+(r.status=='approved'?'ተፈቅዷል':r.status=='rejected'?'ተከልክሏል':'በመጠባበቅ ላይ')+'</span>'+(r.receiptData?'<p><a href="'+r.receiptData+'" target="_blank" rel="noopener"><img src="'+r.receiptData+'" alt="የክፍያ ደረሰኝ" style="display:block;width:100%;max-width:420px;max-height:360px;object-fit:contain;border-radius:8px;border:1px solid var(--line)"></a></p>':r.receiptUrl?'<p><a href="'+esc(r.receiptUrl)+'" target="_blank" rel="noopener">ደረሰኙን ክፈት</a></p>':'')+(r.status=='pending'?'<div class="row" style="margin-top:8px"><button data-approve="'+d.id+'">አጽድቅ</button><button class="alt" data-reject="'+d.id+'">ከልክል</button></div>':'')+'</div>'}).join('');}).catch(function(e){var box=$('adminPayments');if(box)box.textContent='የክፍያ ዝርዝር መጫን አልተቻለም፡ '+e.code;});
 }else{
 var mine=E.members.filter(function(m){return m.phone==PH}).map(function(m){return m.id});
 if(!mine.length)return;
@@ -170,6 +169,26 @@ function history(){return historyBase()+logV()}
 function historyBase(){if(!E.history.length)return '<p class="note">ገና እጣ አልወጣም።</p>';return '<div class="card">'+E.history.slice().reverse().map(function(r){return '<div class="hist"><span>ቀን '+r.day+' · <b>'+r.num+' · '+esc(r.name)+'</b>'+(r.split&&E.adminUid==U.uid?'<br><span class="note">'+esc(r.split)+'</span>':'')+'</span><span>'+money(r.pot)+'</span></div>'}).join("")+'</div>'}
 function rules(){return '<h2>የእቁቡ ህግና ደንብ</h2><div class="card"><ol style="margin:0;padding-left:22px">'+E.rules.split("\n").filter(Boolean).map(function(r){return '<li style="margin-bottom:8px">'+esc(r)+'</li>'}).join("")+'</ol></div><button class="alt" id="out" style="width:100%">ውጣ</button>'}
 
+function compressReceipt(file){
+if(!file)return Promise.resolve('');
+return new Promise(function(resolve,reject){
+var objectUrl=URL.createObjectURL(file),img=new Image();
+img.onload=function(){
+URL.revokeObjectURL(objectUrl);
+var sizes=[1200,1000,800,640],qualities=[0.72,0.62,0.52,0.42,0.32];
+for(var si=0;si<sizes.length;si++){
+var scale=Math.min(1,sizes[si]/Math.max(img.naturalWidth,img.naturalHeight));
+var canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+var ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+for(var qi=0;qi<qualities.length;qi++){var data=canvas.toDataURL('image/jpeg',qualities[qi]);if(data.length<=650000){resolve(data);return;}}
+}
+reject(new Error('ምስሉ ከFirestore የሚቀበለው መጠን በላይ ነው። ትንሽ ወይም የተቀነሰ Screenshot ይምረጡ።'));
+};
+img.onerror=function(){URL.revokeObjectURL(objectUrl);reject(new Error('ምስሉን ማንበብ አልተቻለም።'));};
+img.src=objectUrl;
+});
+}
+
 document.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;
 if(b.dataset.tab){tab=b.dataset.tab;render();return}
 if(b.dataset.copy){var cv=b.dataset.copy;if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(cv).then(function(){b.textContent="✓ ተቀድቷል"}).catch(function(){b.textContent=cv})}else{b.textContent=cv}return}
@@ -186,8 +205,8 @@ db.collection("equbs").doc(code).set(d0).then(function(){return db.collection("u
 if(b.id=='submitPayment'){
 var mid=b.dataset.member,member=E&&E.members.filter(function(m){return m.id==mid&&m.phone==PH})[0];if(!member){say('የአባል መረጃ አልተገኘም');return;}
 var amount=Number($('payAmount').value),method=$('payMethod').value,file=$('payReceipt').files[0];if(!(amount>0)){say('ትክክለኛ የገንዘብ መጠን ያስገቡ');return;}if(method=='bank'&&!file){say('የባንክ ደረሰኝ Screenshot ይጫኑ');return;}if(file&&(!file.type.match(/^image\//)||file.size>5*1024*1024)){say('Image ፋይል ብቻ፣ እስከ 5MB ይጫኑ');return;}
-var btn=b;btn.disabled=true;var msg=$('paymentMsg');if(msg)msg.textContent='በመላክ ላይ…';var doc= db.collection('equbs').doc(CODE).collection('paymentRequests').doc();var upload=file?storage.ref('equbs/'+CODE+'/receipts/'+doc.id+'/'+file.name).put(file).then(function(snap){return snap.ref.getDownloadURL()}):Promise.resolve('');
-upload.then(function(url){return doc.set({memberId:member.id,memberName:member.name,memberPhone:PH,day:E.day,amount:amount,method:method,receiptUrl:url,status:'pending',createdAt:firebase.firestore.FieldValue.serverTimestamp(),createdBy:U.uid});}).then(function(){if(msg)msg.textContent='✓ ክፍያው ለAdmin ተልኳል። እስኪያረጋግጥ ይጠብቁ።';$('payReceipt').value='';loadPaymentLists();}).catch(function(er){btn.disabled=false;if(msg)msg.textContent='መላክ አልተቻለም፡ '+er.code;});return;
+var btn=b;btn.disabled=true;var msg=$('paymentMsg');if(msg)msg.textContent='ምስሉን በማመጠን እና በመላክ ላይ…';var doc=db.collection('equbs').doc(CODE).collection('paymentRequests').doc();
+compressReceipt(file).then(function(receiptData){return doc.set({memberId:member.id,memberName:member.name,memberPhone:PH,day:E.day,amount:amount,method:method,receiptData:receiptData||'',status:'pending',createdAt:firebase.firestore.FieldValue.serverTimestamp(),createdBy:U.uid});}).then(function(){if(msg)msg.textContent='✓ ክፍያው ለAdmin ተልኳል። እስኪያረጋግጥ ይጠብቁ።';$('payReceipt').value='';loadPaymentLists();}).catch(function(er){btn.disabled=false;if(msg)msg.textContent='መላክ አልተቻለም፡ '+(er.message||er.code||'unknown');});return;
 }
 if(b.dataset.approve||b.dataset.reject){if(!E||E.adminUid!=U.uid)return;var pid=b.dataset.approve||b.dataset.reject,approve=!!b.dataset.approve,pr=db.collection('equbs').doc(CODE).collection('paymentRequests').doc(pid);pr.get().then(function(ds){if(!ds.exists||ds.data().status!='pending')return;var r=ds.data();var update=pr.update({status:approve?'approved':'rejected',reviewedAt:firebase.firestore.FieldValue.serverTimestamp(),reviewedBy:U.uid});return update.then(function(){if(approve&&r.day==E.day){var paidMember=E.members.filter(function(m){return m.id==r.memberId})[0];if(paidMember&&Number(r.amount)>=due(paidMember)){E.paid=E.paid||{};E.paid[r.memberId]=r.method;return save();}}}).then(function(){render();});}).catch(function(er){say('ማረጋገጥ አልተቻለም፡ '+er.code);});return;}
 if(!E||E.adminUid!=U.uid)return;
