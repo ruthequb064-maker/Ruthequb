@@ -98,26 +98,29 @@ if(adm)h+='<p class="note">የእቁብ ኮድ፡ <b>'+CODE+'</b> (ለአባላ�
 h+='<p id="msg" class="note" style="color:var(--red)"></p>';
 mine.forEach(function(m){if(!E.paid[m.id])h+='<div class="ban r">ዛሬ የቁጥር '+m.num+' ክፍያዎ ('+money(due(m))+') አልተመዘገበም</div>'});
 if(E.winner){var iw=mine.some(function(m){return m.num==E.winNum});h+='<div class="ban '+(iw?'y':'g')+'">'+(iw?'🎉 እንኳን ደስ አለዎት! ':'ዛሬ አሸናፊ፡ ')+esc(E.winner)+'</div>'}
-h+=tab=="today"?today(adm):tab=="draw"?draw(adm):tab=="members"?members(adm):tab=="history"?history():rules();
-return h+'<nav>'+[["today","ዛሬ"],["draw","እጣ"],["members","አባላት"],["history","ታሪክ"],["rules","ህጎች"]].map(function(x){return '<button data-tab="'+x[0]+'" aria-current="'+(tab==x[0])+'">'+x[1]+'</button>'}).join("")+'</nav>'}
+h+=!adm&&(tab=="today"||tab=="members")?mineV(mine):tab=="today"?today(adm):tab=="draw"?draw(adm):tab=="members"?members(adm):tab=="history"?history():rules();
+return h+'<nav>'+(adm?[["today","ዛሬ"],["draw","እጣ"],["members","አባላት"],["history","ታሪክ"],["rules","ህጎች"]]:[["today","የኔ ሁኔታ"],["draw","እጣ"],["history","ታሪክ"],["rules","ህጎች"]]).map(function(x){return '<button data-tab="'+x[0]+'" aria-current="'+(tab==x[0])+'">'+x[1]+'</button>'}).join("")+'</nav>'}
 function today(adm){var n=E.members.length,pc=E.members.filter(function(m){return E.paid[m.id]}).length,col=E.members.reduce(function(t,m){return t+(E.paid[m.id]?due(m):0)},0);
 var h='<div class="stat"><div><b>'+pc+'/'+n+'</b><span>የከፈሉ</span></div><div><b>'+money(col)+'</b><span>የተሰበሰበ</span></div></div><div class="bar"><i style="width:'+(n?pc/n*100:0)+'%"></i></div>';
 if(adm)h+='<p class="note">አባሉን ሲነኩ "ከፍሏል/አልከፈለም" ይቀያየራል።</p>';
 h+=byNum().map(function(m){var p=E.paid[m.id],t='<span><span class="num">'+m.num+'</span>'+esc(m.name)+' <span class="note">'+shName(m.share)+' · '+money(due(m))+'</span></span><span class="tag '+(p?'p':'u')+'">'+(p?'ከፍሏል':'አልከፈለም')+'</span>';return adm?'<button class="m'+(p?' paid':'')+'" data-pay="'+m.id+'">'+t+'</button>':'<div class="m'+(p?' paid':'')+'">'+t+'</div>'}).join("");
 if(adm)h+='<h2>ቀኑን መዝጋት</h2><div class="row"><button class="alt" id="ntf">ላልከፈሉ አሳውቅ</button><button class="alt" id="next">ቀጣይ ቀን</button></div>';
 return h}
+function mineV(mine){
+if(!mine.length)return '<div class="card"><b>ስልክ ቁጥርዎ በዚህ እቁብ አባላት ውስጥ አልተገኘም።</b><p class="note">አስተዳዳሪውን ያነጋግሩ።</p></div>';
+return '<h2 style="margin-top:0">የእርስዎ ሁኔታ</h2>'+mine.map(function(m){var p=E.paid[m.id];return '<div class="card"><div class="row" style="justify-content:space-between"><span><span class="num">'+m.num+'</span><b>'+esc(m.name)+'</b></span><span class="tag '+(p?'p':'u')+'" style="flex:0 0 auto">'+(p?'ከፍሏል':'አልከፈለም')+'</span></div><p class="note" style="margin:8px 0 0">'+shName(m.share)+' ድርሻ · የዛሬ መዋጮ '+money(due(m))+'</p><p class="note" style="margin:4px 0 0">'+(m.won?'🎉 ቁጥርዎ አሸንፏል':'ቁጥርዎ ገና አላሸነፈም')+'</p></div>'}).join("")}
 function handover(){var ho=E.ho||{},g=E.members.filter(function(m){return m.id==ho.g})[0],ok=ho.check&&g;
 var o='<option value="">ፈራሚ ምረጥ</option>'+E.members.filter(function(m){return !m.won}).map(function(m){return '<option value="'+m.id+'"'+(m.id==ho.g?' selected':'')+'>'+m.num+' · '+esc(m.name)+'</option>'}).join("");
 return '<div class="card"><b>የርክክብ ማረጋገጫ</b><button class="m" data-ho="1" style="margin-top:8px"><span>ቼክ ተረክቧል</span><span class="tag '+(ho.check?'p':'u')+'">'+(ho.check?'አዎ':'አይደለም')+'</span></button><label for="hog">ፈራሚ አባል (ዋስ)</label><select id="hog">'+o+'</select><p class="note" style="margin:10px 0 0;color:var(--'+(ok?'g':'red')+')">'+(ok?'ሽልማቱ ሊሰጥ ይችላል።':'ሽልማቱ ከመሰጠቱ በፊት ቼክ መረከብ እና አንድ አባል መፈረም አለበት።')+'</p></div>'}
 function draw(adm){var el=eligible(),left=lots().filter(function(l){return !lotWon(l)}).length;
 if(!left)return '<div class="card win"><div class="n">🎉</div><div class="p">ዙሩ ተጠናቀቀ</div>'+(adm?'<button id="newround" style="margin-top:10px">አዲስ ዙር ጀምር</button>':'')+'</div>';
-var h='<div class="card win"><div class="note">'+(E.winner?'የአሸናፊው ሽልማት':'የሙሉ እጣ ሽልማት')+'</div><div class="p">'+money(E.winner?(E.winPrize||E.prize):E.prize)+'</div><div class="n" id="wn">'+(rolling||(E.winner?esc(E.winner):'—'))+'</div>'+(E.winner&&E.winSplit&&!rolling?'<p class="note">'+esc(E.winSplit)+'</p>':'');
-if(adm)h+='<button class="gold" id="roll" '+(el.length?'':'disabled')+' style="width:100%">እጣ አውጣ</button><p class="note">የሚገቡት ቢያንስ አንድ አባል ዛሬ የከፈለ እና ገና ያላሸነፉ '+el.length+' ቁጥሮች ናቸው። ያልከፈለ ድርሻ አይከፈለውም። ቀሪ ያልሸነፉ፡ '+left+'።</p>';
+var h='<div class="card win"><div class="note">'+(E.winner?'የአሸናፊው ሽልማት':'የሙሉ እጣ ሽልማት')+'</div><div class="p">'+money(E.winner?(E.winPrize||E.prize):E.prize)+'</div><div class="n" id="wn">'+(rolling||(E.winner?esc(E.winner):'—'))+'</div>'+(adm&&E.winner&&E.winSplit&&!rolling?'<p class="note">'+esc(E.winSplit)+'</p>':'');
+if(adm)h+='<button class="gold" id="roll" '+(el.length?'':'disabled')+' style="width:100%">እጣ አውጣ</button><p class="note">የሚገቡት ቢያንስ አንድ አባል ዛሬ የከፈለ እና ገና ያላሸነፉ '+el.length+' ቁጥሮች ናቸው። ያልከፈለ ድርሻ አይከፈለውም። ቀሪ ያልሸነፉ፡ '+left+'።</p>';else h+='<p class="note">ቀሪ ያልሸነፉ ቁጥሮች፡ '+left+'</p>';
 h+='</div>';
 if(adm&&E.winner&&!rolling)h+=handover()+'<button class="alt" id="ann" style="width:100%">አሸናፊውን አሳውቅ</button>';
 return h}
 function members(adm){return byNum().map(function(m){return '<div class="m"><span><span class="num">'+m.num+'</span>'+esc(m.name)+(adm&&m.phone?' <span class="note">0'+m.phone.slice(3)+'</span>':'')+'</span><span style="display:flex;gap:6px;align-items:center"><span class="note">'+shName(m.share)+'</span>'+(m.won?'<span class="tag w">አሸንፏል</span>':'')+'</span></div>'}).join("")}
-function history(){if(!E.history.length)return '<p class="note">ገና እጣ አልወጣም።</p>';return '<div class="card">'+E.history.slice().reverse().map(function(r){return '<div class="hist"><span>ቀን '+r.day+' · <b>'+r.num+' · '+esc(r.name)+'</b>'+(r.split?'<br><span class="note">'+esc(r.split)+'</span>':'')+'</span><span>'+money(r.pot)+'</span></div>'}).join("")+'</div>'}
+function history(){if(!E.history.length)return '<p class="note">ገና እጣ አልወጣም።</p>';return '<div class="card">'+E.history.slice().reverse().map(function(r){return '<div class="hist"><span>ቀን '+r.day+' · <b>'+r.num+' · '+esc(r.name)+'</b>'+(r.split&&E.adminUid==U.uid?'<br><span class="note">'+esc(r.split)+'</span>':'')+'</span><span>'+money(r.pot)+'</span></div>'}).join("")+'</div>'}
 function rules(){return '<h2>የእቁቡ ህግና ደንብ</h2><div class="card"><ol style="margin:0;padding-left:22px">'+E.rules.split("\n").filter(Boolean).map(function(r){return '<li style="margin-bottom:8px">'+esc(r)+'</li>'}).join("")+'</ol></div><button class="alt" id="out" style="width:100%">ውጣ</button>'}
 
 document.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;
