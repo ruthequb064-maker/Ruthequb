@@ -1,0 +1,26 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // የተጠቃሚ መለያ → የእቁብ ኮድ ማያያዣ (እያንዳንዱ ሰው የራሱን ብቻ)
+    match /users/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // ዋናው እቁብ ዳታ
+    match /equbs/{code} {
+      allow read: if request.auth != null;   // membership check በappው ውስጥ ነው የሚደረገው
+      allow create: if request.auth != null
+                    && request.resource.data.adminUid == request.auth.uid;
+      allow update, delete: if request.auth != null
+                    && resource.data.adminUid == request.auth.uid;
+    }
+
+    // የክፍያ ጥያቄዎች (አባላት ይላካሉ፣ admin ያረጋግጣል)
+    match /equbs/{code}/paymentRequests/{prid} {
+      allow read, create: if request.auth != null;
+      allow update, delete: if request.auth != null
+          && get(/databases/$(database)/documents/equbs/$(code)).data.adminUid == request.auth.uid;
+    }
+  }
+}
