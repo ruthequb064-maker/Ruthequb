@@ -119,7 +119,10 @@ if(adm)h+='<button class="gold" id="roll" '+(el.length?'':'disabled')+' style="w
 h+='</div>';
 if(adm&&E.winner&&!rolling)h+=handover()+'<button class="alt" id="ann" style="width:100%">አሸናፊውን አሳውቅ</button>';
 return h}
-function members(adm){return byNum().map(function(m){return '<div class="m"><span><span class="num">'+m.num+'</span>'+esc(m.name)+(adm&&m.phone?' <span class="note">0'+m.phone.slice(3)+'</span>':'')+'</span><span style="display:flex;gap:6px;align-items:center"><span class="note">'+shName(m.share)+'</span>'+(m.won?'<span class="tag w">አሸንፏል</span>':'')+'</span></div>'}).join("")}
+function members(adm){
+var h='<div class="card"><b>አዲስ አባል ጨምር</b><label for="nn">ስም</label><input id="nn"><label for="np">ስልክ ቁጥር</label><input id="np" type="tel" inputmode="tel" placeholder="0911223344"><div class="row" style="margin-top:10px"><select id="ns"><option value="1">ሙሉ</option><option value="0.5">ግማሽ</option><option value="0.25">ሩብ</option></select><input id="nl" type="number" inputmode="numeric" placeholder="ቁጥር (ባዶ=አዲስ)"></div><button id="addm" style="width:100%;margin-top:10px">ጨምር</button><p class="note" style="margin:8px 0 0">ቁጥር ከጻፉ አባሉ ከዚያ ቁጥር ጋር ይጋራል፤ ባዶ ከሆነ አዲስ ቁጥር ይሰጣል።</p></div><p class="note">ስልክ ቁጥር ያልገባላቸውን ከታች ሞልተው ከሳጥኑ ውጭ ይንኩ። አባሉ በዚህ ቁጥር ነው የሚገባው።</p>';
+h+=byNum().map(function(m){return '<div class="card" style="padding:10px 12px"><div class="row" style="justify-content:space-between"><span><span class="num">'+m.num+'</span><b>'+esc(m.name)+'</b>'+(m.won?' <span class="tag w">አሸንፏል</span>':'')+'</span><button class="alt" data-share="'+m.id+'" style="flex:0 0 auto;padding:6px 12px">'+shName(m.share)+'</button></div><input data-ph="'+m.id+'" type="tel" inputmode="tel" placeholder="ስልክ ቁጥር (0911223344)" value="'+(m.phone?'0'+m.phone.slice(3):'')+'" style="margin-top:8px"></div>'}).join("");
+return h}
 function history(){if(!E.history.length)return '<p class="note">ገና እጣ አልወጣም።</p>';return '<div class="card">'+E.history.slice().reverse().map(function(r){return '<div class="hist"><span>ቀን '+r.day+' · <b>'+r.num+' · '+esc(r.name)+'</b>'+(r.split&&E.adminUid==U.uid?'<br><span class="note">'+esc(r.split)+'</span>':'')+'</span><span>'+money(r.pot)+'</span></div>'}).join("")+'</div>'}
 function rules(){return '<h2>የእቁቡ ህግና ደንብ</h2><div class="card"><ol style="margin:0;padding-left:22px">'+E.rules.split("\n").filter(Boolean).map(function(r){return '<li style="margin-bottom:8px">'+esc(r)+'</li>'}).join("")+'</ol></div><button class="alt" id="out" style="width:100%">ውጣ</button>'}
 
@@ -136,6 +139,8 @@ var code=Math.random().toString(36).slice(2,8).toUpperCase();
 var d0={name:$("nm").value.trim()||"እቁብ",prize:Math.max(1,+$("pz").value||6000),amount:Math.max(1,+$("am").value||50),adminUid:U.uid,day:1,paid:{},members:ms,history:[],winner:"",winNum:0,winPrize:0,winSplit:"",ho:{check:false,g:""},rules:RULES};
 db.collection("equbs").doc(code).set(d0).then(function(){return db.collection("users").doc(U.uid).set({eq:code})}).then(function(){loading=true;render();watch(code)}).catch(function(er){say("አልተሳካም፡ "+er.code)});return}
 if(!E||E.adminUid!=U.uid)return;
+if(b.dataset.share){var mm=E.members.filter(function(x){return x.id==b.dataset.share})[0];if(mm){var c=[1,0.5,0.25],k=c.indexOf(mm.share),oth=E.members.filter(function(x){return x.num==mm.num&&x!==mm}).reduce(function(t,x){return t+x.share},0);for(var u=1;u<=3;u++){var nx=c[(k+u)%3];if(oth+nx<=1.0001){mm.share=nx;break}}save();render()}return}
+if(b.id=="addm"){var nm=$("nn").value.trim();if(!nm){say("ስም ያስገቡ");return}var pv=$("np").value.trim(),pn=pv?ph(pv):"";if(pv&&!pn){say("ትክክለኛ የስልክ ቁጥር ያስገቡ");return}var sn=Number($("ns").value)||1,mx=E.members.reduce(function(t,m){return Math.max(t,m.num)},0),nn=Math.floor(Number($("nl").value))||mx+1,same=E.members.filter(function(m){return m.num==nn}),used=same.reduce(function(t,m){return t+m.share},0);if(used+sn>1.0001){say("በቁጥር "+nn+" ላይ የቀረው ድርሻ "+Math.round((1-used)*100)+"% ብቻ ነው።");return}E.members.push({id:"m"+Date.now(),name:nm,phone:pn,num:nn,share:sn,won:same.length?same[0].won:false});save();render();return}
 if(b.dataset.pay){var id=b.dataset.pay;if(E.paid[id])delete E.paid[id];else E.paid[id]=true;save();render();return}
 if(b.id=="next"){E.day++;E.paid={};E.winner="";E.winNum=0;E.winSplit="";save();render();return}
 if(b.id=="ntf"){var u=E.members.filter(function(m){return !E.paid[m.id]}).map(function(m){return m.name});share("እቁብ "+E.name+" ቀን "+E.day+"። ዛሬ ክፍያ ያልከፈሉ፡ "+(u.join("፣ ")||"የለም")+"። እባክዎ ይክፈሉ።");return}
@@ -146,7 +151,11 @@ if(b.id=="roll"){var el=eligible();if(!el.length||rolling)return;var pick=el[rnd
 var t=setInterval(function(){var q=el[rnd(el.length)];rolling=q.num+" · "+lotName(q);var w=$("wn");if(w)w.textContent=rolling;
 if(++i>22){clearInterval(t);rolling="";pick.ms.forEach(function(m){m.won=true});E.winner=pick.num+" · "+lotName(pick);E.winNum=pick.num;E.winPrize=lotPrize(pick);E.winSplit=lotSplit(pick);E.ho={check:false,g:""};E.history.push({day:E.day,num:pick.num,name:lotName(pick),pot:lotPrize(pick),split:lotSplit(pick)});save();render()}},90)}
 });
-document.addEventListener("change",function(e){if(e.target.id=="hog"&&E&&E.adminUid==U.uid){E.ho=E.ho||{};E.ho.g=e.target.value;save();render()}});
+document.addEventListener("change",function(e){
+if(!E||E.adminUid!=U.uid)return;
+if(e.target.id=="hog"){E.ho=E.ho||{};E.ho.g=e.target.value;save();render();return}
+if(e.target.dataset&&e.target.dataset.ph){var m=E.members.filter(function(x){return x.id==e.target.dataset.ph})[0],v=e.target.value.trim(),pn=v?ph(v):"";if(!m)return;if(v&&!pn){say("ትክክለኛ የስልክ ቁጥር ያስገቡ");return}m.phone=pn;save();render();say("✓ "+m.name+" ተቀምጧል")}
+});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});
 </script>
 </body>
