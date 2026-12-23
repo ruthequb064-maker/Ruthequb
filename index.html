@@ -12,7 +12,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@400;600;800&display=swap">
 <style>
 :root{--bg:#F7F5EF;--card:#fff;--ink:#16271F;--mute:#5E6F66;--line:#DAD8CC;--g:#0F5C4D;--g2:#D7EBE4;--gold:#E8A317;--red:#B23A2B;--on:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root{--bg:#0E1A16;--card:#16262F;--ink:#EAF1ED;--mute:#9DB0A6;--line:#2A3D36;--g:#4FC4A5;--g2:#173A31;--gold:#F0B73A;--red:#E5766A;--on:#08201A}}
+html[data-theme=dark]{--bg:#0E1A16;--card:#16262F;--ink:#EAF1ED;--mute:#9DB0A6;--line:#2A3D36;--g:#4FC4A5;--g2:#173A31;--gold:#F0B73A;--red:#E5766A;--on:#08201A}
+@media (prefers-color-scheme:dark){html:not([data-theme=light]){--bg:#0E1A16;--card:#16262F;--ink:#EAF1ED;--mute:#9DB0A6;--line:#2A3D36;--g:#4FC4A5;--g2:#173A31;--gold:#F0B73A;--red:#E5766A;--on:#08201A}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 "Noto Sans Ethiopic",system-ui,sans-serif}
 main{max-width:520px;margin:0 auto;padding:16px 16px 96px}
@@ -48,9 +49,12 @@ nav button{flex:1;background:none;color:var(--mute);border-radius:0;padding:14px
 nav button[aria-current=true]{color:var(--g);box-shadow:inset 0 3px 0 var(--g)}
 .hist{padding:10px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
 .note{color:var(--mute);font-size:14px}
+header{position:sticky;top:0;z-index:20;display:flex;justify-content:flex-end;gap:6px;padding:8px 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+header button{padding:6px 10px;font-size:13px;border-radius:8px}
 </style>
 </head>
 <body>
+<header id="hdr"></header>
 <main id="app"></main>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -58,229 +62,39 @@ nav button[aria-current=true]{color:var(--g);box-shadow:inset 0 3px 0 var(--g)}
 <script>
 firebase.initializeApp({apiKey:"AIzaSyDpaTEYUI3pgwuFnDofk3pt5UjwpPHZyLE",authDomain:"equb-875d9.firebaseapp.com",projectId:"equb-875d9",storageBucket:"equb-875d9.firebasestorage.app",messagingSenderId:"304615923307",appId:"1:304615923307:web:67fce2fc8e11248e945b2e"});
 var auth=firebase.auth(),db=firebase.firestore();
-var RULES="ወደ እጣ ለመግባት የዕለቱ ክፍያ ሙሉ መከፈል አለበት። አንድ ቁጥር የተጋሩ ከሆነ ቢያንስ አንዱ ከከፈለ ቁጥሩ ይገባል፤ ያልከፈለው ድርሻ አይከፈለውም።\nእቁቡ የደረሰው ሰው ቼክ አስይዞ ይወስዳል።\nቢያንስ አንድ እቁብ የሚጥል አባል በዋስነት መፈረም አለበት።\nእቁቡን ያቋረጠ ሰው በዙሩ መጨረሻ የአገልግሎት ክፍያ ከፍሎ ድርሻውን ይወስዳል።";
-var U=null,PH="",E=null,CODE="",ref=null,unsub=null,tab="today",loading=true,rolling="",delId="",payFor="",advFor="",undoAsk=false;
-function $(i){return document.getElementById(i)}
-function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
-function money(n){return Number(n).toLocaleString("en-US")+" ብር"}
-function rnd(n){var a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n}
-function say(t){var m=$("msg");if(m)m.textContent=t}
-function ph(s){var m=String(s).replace(/[\s-]/g,"").match(/(?:\+?251|0)?(9\d{8})$/);return m?"251"+m[1]:""}
-function shName(x){return x==1?"ሙሉ":x==0.5?"ግማሽ":"ሩብ"}
-function due(m){return E.amount*m.share}
-var pmCache={key:'',at:0,docs:null,err:''};function pmInvalidate(){pmCache.at=0}
-function ms(t){return t&&t.toMillis?t.toMillis():0}
-function cov(m){var t=0,p=E.part&&E.part[m.id];if(p)t+=(p.cash||0)+(p.bank||0);return t}
-function rem(m){return Math.max(0,due(m)-cov(m))}
-function isFull(m){return !!E.paid[m.id]||cov(m)>=due(m)-0.001}
-var MN=["መስከረም","ጥቅምት","ኅዳር","ታኅሣሥ","ጥር","የካቲት","መጋቢት","ሚያዝያ","ግንቦት","ሰኔ","ሐምሌ","ነሐሴ","ጳጉሜ"];
-function gJD(Y,M,D){var a=Math.floor((14-M)/12),y=Y+4800-a,m=M+12*a-3;return D+Math.floor((153*m+2)/5)+365*y+Math.floor(y/4)-Math.floor(y/100)+Math.floor(y/400)-32045}
-function todayJD(){var t=new Date();return gJD(t.getFullYear(),t.getMonth()+1,t.getDate())}
-function etFix(y,m,d){return 2795+365*(y-1)+Math.floor(y/4)+30*(m-1)+d}
-function etJD(y,m,d){return etFix(y,m,d)+1721425}
-function jdET(j){var f=j-1721425,y=Math.floor((4*(f-2796)+1463)/1461),m=Math.floor((f-etFix(y,1,1))/30)+1,d=f+1-etFix(y,m,1);return{y:y,m:m,d:d}}
-function etS(j){var e=jdET(j);return MN[e.m-1]+" "+e.d}
-function etRange(a,b){var x=jdET(a),y=jdET(b);return x.m==y.m&&x.y==y.y?MN[x.m-1]+" "+x.d+"–"+y.d:etS(a)+" – "+etS(b)}
-function curJD(){return E.jd||todayJD()}
-function advCalc(fm,fd,tm,td){var cy=jdET(curJD()).y,fj=etJD(cy,fm,fd),tj=etJD(cy,tm,td);if(tj<fj)tj=etJD(cy+1,tm,td);return{fj:fj,tj:tj,n:tj-fj+1}}
-function advTxt(m,fm,fd,tm,td){var c=advCalc(fm,fd,tm,td);return etRange(c.fj,c.tj)+' · '+c.n+' ቀን · '+money(due(m)*c.n)}
-function monthSel(id,sel){return '<select id="'+id+'" style="flex:1.3">'+MN.map(function(n,i){return '<option value="'+(i+1)+'"'+(i+1==sel?' selected':'')+'>'+n+'</option>'}).join("")+'</select>'}
-function dateCtl(){var e=jdET(curJD());return '<label>የዛሬ ቀን (ዕለቱ)</label><div class="row" style="gap:6px">'+monthSel("jm",e.m).replace('<select','<select data-jd="1"')+'<input id="jdy" data-jd="1" type="number" inputmode="numeric" value="'+e.d+'" style="flex:0.7"><input id="jyy" data-jd="1" type="number" inputmode="numeric" value="'+e.y+'" style="flex:0.9"></div><p class="note" style="margin:6px 0 0">ቀጣይ ቀን ሲነኩ ቀኑ በራሱ በአንድ ይጨምራል።</p>'}
-function pm(p){return p=="cash"?" · ካሽ":p=="bank"?" · ባንክ":p=="adv"?" · ቅድሚያ":""}
-function tot(){var c=0,b=0,o=0,n=0,pre=0;E.members.forEach(function(m){var p=E.paid[m.id],pt=E.part&&E.part[m.id];if(!p&&!pt)return;if(p)n++;var d=due(m);if(p=="adv")pre++;else if(pt){c+=(pt.cash||0);b+=(pt.bank||0)}else if(p=="cash")c+=d;else if(p=="bank")b+=d;else if(p)o+=d});(E.advIn||[]).forEach(function(a){if(a.method=="cash")c+=a.amt;else b+=a.amt});
-return{cash:c,bank:b,other:o,n:n,pre:pre}}
-function snap(){var a={};E.members.forEach(function(m){a[m.id]=JSON.parse(JSON.stringify(m.adv||[]))});return JSON.parse(JSON.stringify({day:E.day,jd:curJD(),paid:E.paid||{},part:E.part||{},advIn:E.advIn||[],winner:E.winner||"",winNum:E.winNum||0,winSplit:E.winSplit||"",winPrize:E.winPrize||0,ho:E.ho||{check:false,g:""},logLen:(E.log||[]).length,adv:a}))}
-var LKEY="equb-lock",SEEN="equb-seen";
-function lockMin(){try{var v=localStorage.getItem(LKEY);return v===null?1:+v}catch(e){return 1}}
-function seen(){try{localStorage.setItem(SEEN,String(Date.now()))}catch(e){}}
-function lockExpired(){var lm=lockMin();if(lm<0)return false;try{var t=+localStorage.getItem(SEEN);return !!t&&Date.now()-t>lm*60000}catch(e){return false}}
-function lockCtl(){var v=lockMin();return '<div class="card"><b>🔒 ራስ-ሰር መውጫ</b><p class="note" style="margin:6px 0">app ከተዘጋ ወይም ከተተወ በኋላ ከዚህ ጊዜ በላይ ከቆየ ስልክ ቁጥር እና PIN እንደገና ይጠይቃል። ይህ በዚህ ስልክ ላይ ብቻ ይቀመጣል።</p><select id="lockSel">'+[[1,"ከ1 ደቂቃ በኋላ"],[5,"ከ5 ደቂቃ በኋላ"],[30,"ከ30 ደቂቃ በኋላ"],[-1,"በጭራሽ (ውጣ እስክል ድረስ)"]].map(function(o){return '<option value="'+o[0]+'"'+(v==o[0]?' selected':'')+'>'+o[1]+'</option>'}).join("")+'</select></div>'}
-function byNum(){return E.members.slice().sort(function(a,b){return a.num-b.num})}
-function lots(){var g={};E.members.forEach(function(m){(g[m.num]=g[m.num]||{num:m.num,ms:[]}).ms.push(m)});return Object.keys(g).map(function(k){return g[k]}).sort(function(a,b){return a.num-b.num})}
-function lotPaid(l){return l.ms.some(function(m){return E.paid[m.id]})}
-function lotWon(l){return l.ms[0].won}
-function lotName(l){return l.ms.map(function(m){return m.name+(m.share<1?" ("+shName(m.share)+")":"")}).join(" + ")}
-function lotPrize(l){return l.ms.reduce(function(t,m){return t+(E.paid[m.id]?E.prize*m.share:0)},0)}
-function lotSplit(l){return l.ms.length>1?l.ms.map(function(m){return m.name+" "+(E.paid[m.id]?money(E.prize*m.share):"አልከፈለም — አይከፈለውም")}).join(" · "):""}
-function eligible(){return lots().filter(function(l){return lotPaid(l)&&!lotWon(l)})}
-function save(){return ref.set(E).catch(function(e){say("ማስቀመጥ አልተቻለም፡ "+e.code)})}
-function stop(){if(unsub){unsub();unsub=null}}
-function share(t){if(navigator.share){navigator.share({text:t}).catch(function(){})}else{window.open("https://wa.me/?text="+encodeURIComponent(t))}}
-function parse(txt){var ms=[];txt.split("\n").map(function(x){return x.trim()}).filter(Boolean).forEach(function(line,i){line.split("+").forEach(function(p,j){p=p.trim();if(!p)return;var s=1,pn="",m=p.match(/(\+?251|0)?9\d{8}/);if(m){pn=ph(m[0]);p=p.replace(m[0],"").trim()}if(/(ግማሽ|1\/2)$/.test(p)){s=0.5;p=p.replace(/\s*(ግማሽ|1\/2)$/,"")}else if(/(ሩብ|1\/4)$/.test(p)){s=0.25;p=p.replace(/\s*(ሩብ|1\/4)$/,"")}else p=p.replace(/\s*ሙሉ$/,"");ms.push({id:"m"+i+"_"+j,name:p.trim(),phone:pn,num:i+1,share:s,won:false})})});return ms}
 
-function watch(code){stop();CODE=code;ref=db.collection("equbs").doc(code);unsub=ref.onSnapshot(function(d){if(d.exists){E=d.data();E.members=E.members||[];E.paid=E.paid||{};E.part=E.part||{};E.log=E.log||[];E.history=E.history||[];E.advIn=E.advIn||[];if(U&&E.adminUid==U.uid&&!E.jd){E.jd=todayJD();ref.set(E)}}else{E=null}loading=false;var pf0=$('payReceipt');if(!(E&&U&&E.adminUid!=U.uid&&pf0&&pf0.files&&pf0.files.length))render()},function(e){loading=false;E=null;render();say("ዳታ ማንበብ አልተቻለም፡ "+e.code)})}
-auth.onAuthStateChanged(function(u){if(u&&lockExpired()){auth.signOut();return}if(u)seen();U=u;stop();E=null;if(!u){loading=false;render();return}PH=u.email.split("@")[0];loading=true;render();
-db.collection("users").doc(u.uid).get().then(function(d){if(d.exists&&d.data().eq)watch(d.data().eq);else{loading=false;render()}}).catch(function(e){loading=false;render();say("አልተሳካም፡ "+e.code)})});
-
-function render(){var a=$("app");
-if(loading){a.innerHTML='<p class="sub">ጥቂት ይጠብቁ…</p>';return}
-if(!U){a.innerHTML=loginV();return}
-if(!E){a.innerHTML=startV();return}
-a.innerHTML=main();loadPaymentLists()}
-function loginV(){return '<h1>እቁብ</h1><p class="sub">በስልክ ቁጥርዎ እና በ6 ቁጥር PIN ይግቡ።</p><div class="card"><label for="ph">ስልክ ቁጥር</label><input id="ph" type="tel" inputmode="tel" placeholder="0911223344" autocomplete="username"><label for="pin">PIN (6 ቁጥር)</label><input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password"><p id="msg" class="note" style="color:var(--red)"></p><div class="row"><button class="alt" id="up">አዲስ መለያ ክፈት</button><button id="in">ግባ</button></div></div>'}
-function startV(){return '<h1>እቁብ</h1><p class="sub">ስልክ ቁጥር፡ '+esc(PH)+'</p><p id="msg" class="note" style="color:var(--red)"></p><div class="card"><h2 style="margin-top:0">እቁብ ተቀላቀል</h2><label for="cd">የእቁብ ኮድ (ከአስተዳዳሪው ያግኙ)</label><input id="cd" autocapitalize="characters" placeholder="ABC123"><button id="join" style="width:100%;margin-top:10px">ተቀላቀል</button></div><div class="card"><h2 style="margin-top:0">አዲስ እቁብ ፍጠር</h2><label for="nm">የእቁብ ስም</label><input id="nm"><label for="pz">የሙሉ እጣ ሽልማት (ብር)</label><input id="pz" type="number" inputmode="numeric" value="6000"><label for="am">የሙሉ እጣ የዕለት መዋጮ (ብር)</label><input id="am" type="number" inputmode="numeric" value="50"><label for="ls">አባላት</label><p class="note" style="margin:0 0 6px">አንድ መስመር አንድ እጣ ቁጥር። ቅርጸት፡ ስም ስልክ ድርሻ (ድርሻ ከሌለ ሙሉ)። ሁለት ሰው ከተጋሩ በ + ያገናኙ፡ ሰላም 0911223344 ግማሽ + ዮሐንስ 0922334455 ግማሽ</p><textarea id="ls"></textarea><button id="mk" style="width:100%;margin-top:10px">እቁብ ፍጠር</button></div><button class="alt" id="out" style="width:100%">ውጣ</button>'}
-function main(){var adm=E.adminUid==U.uid,mine=E.members.filter(function(m){return m.phone==PH}),h='';
-h+='<h1>'+esc(E.name)+'</h1><p class="sub">ቀን '+E.day+' ('+etS(curJD())+') · ሙሉ እጣ '+money(E.prize)+' · በቀን '+money(E.amount)+' · ስሪት 11</p>';
-if(adm)h+='<p class="note">የእቁብ ኮድ፡ <b>'+CODE+'</b> (ለአባላት ያካፍሉ)</p>';
-h+='<p id="msg" class="note" style="color:var(--red)"></p>';if(adm)h+='<div id="pendBan"></div>';
-mine.forEach(function(m){var rm=rem(m);if(rm>0.001)h+='<div class="ban r">ዛሬ የቁጥር '+m.num+' ቀሪ ክፍያዎ ('+money(rm)+' ከ'+money(due(m))+') አልተመዘገበም</div>'});
-if(E.winner){var iw=mine.some(function(m){return m.num==E.winNum});h+='<div class="ban '+(iw?'y':'g')+'">'+(iw?'🎉 እንኳን ደስ አለዎት! ':'ዛሬ አሸናፊ፡ ')+esc(E.winner)+'</div>'}
-h+=!adm&&(tab=="today"||tab=="members")?mineV(mine):tab=="today"?today(adm):tab=="draw"?draw(adm):tab=="members"?members(adm):tab=="history"?history():rules();
-return h+'<nav>'+(adm?[["today","ዛሬ"],["draw","እጣ"],["members","አባላት"],["history","ታሪክ"],["rules","ህጎች"]]:[["today","የኔ ሁኔታ"],["draw","እጣ"],["history","ታሪክ"],["rules","ህጎች"]]).map(function(x){return '<button data-tab="'+x[0]+'" aria-current="'+(tab==x[0])+'">'+x[1]+'</button>'}).join("")+'</nav>'}
-function today(adm){var n=E.members.length,pc=E.members.filter(function(m){return isFull(m)}).length,col=E.members.reduce(function(t,m){return t+(isFull(m)?due(m):cov(m))},0);
-var h='<div class="stat"><div><b>'+pc+'/'+n+'</b><span>የከፈሉ</span></div><div><b>'+money(col)+'</b><span>የተሰበሰበ</span></div></div><div class="bar"><i style="width:'+(n?pc/n*100:0)+'%"></i></div>';
-if(adm){var T=tot();h+='<p class="note">💵 ካሽ '+money(T.cash)+' · 🏦 ባንክ '+money(T.bank)+(T.other?' · ያልተለየ '+money(T.other):'')+(T.pre?' · ቅድሚያ የተከፈለ '+T.pre+' ሰው':'')+'</p><p class="note">አባሉን ሲነኩ ክፍያው በካሽ ወይም በባንክ መሆኑን ይመርጣሉ።</p>'}
-h+=byNum().map(function(m){var p=E.paid[m.id],cv=cov(m),rm=rem(m);
-var tag=p?'<span class="tag p">ከፍሏል'+pm(p)+'</span>':(cv>0.001?'<span class="tag w">ቀሪ '+money(rm)+'</span>':'<span class="tag u">አልከፈለም</span>');
-var t='<span><span class="num">'+m.num+'</span>'+esc(m.name)+' <span class="note">'+shName(m.share)+' · '+money(due(m))+'</span>'+(cv>0.001&&!p?'<br><span class="note">✓ ከፍሏል '+money(cv)+'</span>':'')+(advNote(m)?'<br><span class="note">'+advNote(m)+'</span>':'')+'</span>'+tag;
-var cls=(p||cv>0.001)?' paid':'';
-return adm?'<button class="m'+cls+'" data-pay="'+m.id+'">'+t+'</button>'+(payFor==m.id?chooser(m):'')+(advFor==m.id?advForm(m):''):'<div class="m'+cls+'">'+t+'</div>'}).join("");
-if(adm)h+=adminPaymentRequests();
-if(adm)h+='<h2>ቀኑን መዝጋት</h2><div class="row"><button class="alt" id="ntf">ላልከፈሉ አሳውቅ</button><button class="alt" id="next">ቀጣይ ቀን</button></div>';
-if(adm&&E.undos&&E.undos.length){var us=E.undos[E.undos.length-1];h+='<button class="alt" id="undo" style="width:100%;margin-top:8px'+(undoAsk?';background:var(--red);color:#fff':'')+'">'+(undoAsk?'እርግጠኛ ነኝ? ከዚያ ወዲህ የተደረጉ ለውጦች ይጠፋሉ':'↩ ወደ ኋላ ተመለስ (ወደ ቀን '+us.day+')')+'</button>'}
-return h}
-function mineV(mine){
-if(!mine.length)return '<div class="card"><b>ስልክ ቁጥርዎ በዚህ እቁብ አባላት ውስጥ አልተገኘም።</b><p class="note">አስተዳዳሪውን ያነጋግሩ።</p></div>';
-return '<h2 style="margin-top:0">የእርስዎ ሁኔታ</h2>'+mine.map(function(m){var p=E.paid[m.id],cv=cov(m),rm=rem(m);
-var tag=p?'<span class="tag p" style="flex:0 0 auto">ከፍሏል'+pm(p)+'</span>':(cv>0.001?'<span class="tag w" style="flex:0 0 auto">ቀሪ '+money(rm)+'</span>':'<span class="tag u" style="flex:0 0 auto">አልከፈለም</span>');
-return '<div class="card"><div class="row" style="justify-content:space-between"><span><span class="num">'+m.num+'</span><b>'+esc(m.name)+'</b></span>'+tag+'</div><p class="note" style="margin:8px 0 0">'+shName(m.share)+' ድርሻ · የዛሬ መዋጮ '+money(due(m))+(cv>0.001&&!p?' · ✓ ከፍሏል '+money(cv):'')+'</p>'+(advNote(m)?'<p class="note" style="margin:4px 0 0">'+advNote(m)+'</p>':'')+'<p class="note" style="margin:4px 0 0">'+(m.won?'🎉 ቁጥርዎ አሸንፏል':'ቁጥርዎ ገና አላሸነፈም')+'</p></div>'}).join("")+paymentSubmit(mine)+paymentHistory(mine[0])+payV()}
-function paymentHistory(m){
-return '<h2>የክፍያ ታሪክ</h2><div id="myPayments" class="card"><p class="note">የክፍያ ታሪክ በመጫን ላይ…</p></div>';
-}
-function paymentSubmit(L){var m=L[0],sel=L.length>1?'<label for="payMember">ለየትኛው ቁጥር</label><select id="payMember">'+L.map(function(x){return '<option value="'+esc(x.id)+'">'+x.num+' · '+esc(x.name)+' (ቀሪ '+money(rem(x))+')</option>'}).join('')+'</select>':'';
-return '<div class="card"><b>ክፍያ አስገባ</b>'+sel+'<label for="payAmount">የከፈሉት መጠን (ብር)</label><input id="payAmount" type="number" min="1" step="0.01" value="'+Math.round(rem(m)*100)/100+'"><label for="payMethod">የክፍያ አይነት</label><select id="payMethod"><option value="bank">ባንክ</option><option value="cash">ካሽ</option></select><label for="payReceipt">የባንክ ደረሰኝ Screenshot / Image</label><input id="payReceipt" type="file" accept="image/*"><p class="note">በባንክ ከከፈሉ ደረሰኙን መጫን ግዴታ ነው። ከፍለዋል ካሉ የቀሪውን ብቻ ይላኩ። ምስሉ በራሱ ይጠቃለላል፤ ክፍያው Admin እስኪያረጋግጥ ድረስ Pending ይሆናል።</p><button id="submitPayment" data-member="'+esc(m.id)+'" style="width:100%">ክፍያ ላክ</button><p id="paymentMsg" class="note"></p></div>';
-}
-function adminPaymentRequests(){
-return '<h2>የክፍያ ማረጋገጫዎች <button class="alt" data-pmrefresh="1" style="padding:4px 10px;font-size:14px">🔄</button></h2><div id="adminPayments" class="card"><p class="note">የተላኩ ክፍያዎችን በመጫን ላይ…</p></div>';
-}
-function loadPaymentLists(){
-if(!E||!CODE||!U)return;
-var adm=E.adminUid==U.uid,key=CODE+(adm?':a':':m');
-if(pmCache.key==key&&pmCache.docs&&Date.now()-pmCache.at<120000){fillPayments();return}
-var col=db.collection('equbs').doc(CODE).collection('paymentRequests');
-var q=adm?col.orderBy('createdAt','desc').limit(60):col.where('createdBy','==',U.uid).limit(60);
-q.get().then(function(snap){pmCache={key:key,at:Date.now(),docs:snap.docs.map(function(d){var r=d.data();r.id=d.id;return r}),err:''};fillPayments()}).catch(function(e){pmCache={key:key,at:0,docs:null,err:e.code||'error'};fillPayments()})
-}
-function fillPayments(){
-var adm=E&&U&&E.adminUid==U.uid,pb=$('pendBan');
-if(pb&&adm){var pc=(pmCache.docs||[]).filter(function(r){return r.status=='pending'}).length;pb.innerHTML=pc?'<div class="ban y">🔔 '+pc+' የክፍያ ማረጋገጫ ይጠብቃል — "ዛሬ" ገጽ ታች ይመልከቱ</div>':''}
-var box=$(adm?'adminPayments':'myPayments');if(!box)return;
-if(pmCache.err){box.textContent='መጫን አልተቻለም፡ '+pmCache.err;return}
-var L=(pmCache.docs||[]).slice().sort(function(a,b){if(adm&&(a.status=='pending')!=(b.status=='pending'))return a.status=='pending'?-1:1;return ms(b.createdAt)-ms(a.createdAt)});
-if(!L.length){box.innerHTML='<p class="note">'+(adm?'ገና የተላከ ክፍያ የለም።':'ገና የክፍያ ታሪክ የለም።')+'</p>';return}
-var st=function(r){return '<span class="tag '+(r.status=='approved'?'p':r.status=='rejected'?'u':'w')+'">'+(r.status=='approved'?'ተፈቅዷል':r.status=='rejected'?'ተከልክሏል':'በመጠባበቅ ላይ')+'</span>'};
-if(adm){box.innerHTML=L.map(function(r){var m=E.members.filter(function(x){return x.id==r.memberId})[0];return '<div class="hist" style="display:block"><b>'+esc(m?m.name:r.memberName||'አባል')+'</b> · ቀን '+esc(r.day)+' · '+money(r.amount)+' · '+(r.method=='bank'?'ባንክ':'ካሽ')+'<br>'+st(r)+(r.hasReceipt?' <button class="alt" data-receipt="'+esc(r.id)+'" style="padding:4px 10px;margin-left:6px">ደረሰኝ አሳይ</button><div id="rc_'+esc(r.id)+'"></div>':'')+(r.status=='pending'?'<div class="row" style="margin-top:8px"><button data-approve="'+esc(r.id)+'">አጽድቅ</button><button class="alt" data-reject="'+esc(r.id)+'">ከልክል</button></div>':'')+'</div>'}).join('');return}
-var approved=L.reduce(function(t,r){return t+(r.status=='approved'?Number(r.amount||0):0)},0);
-box.innerHTML='<p><b>የተፈቀደ ጠቅላላ ክፍያ፡ '+money(approved)+'</b></p>'+L.map(function(r){return '<div class="hist"><span>ቀን '+esc(r.day)+' · '+(r.method=='bank'?'ባንክ':'ካሽ')+'<br>'+st(r)+'</span><b>'+money(r.amount)+'</b></div>'}).join('')
-}
-function payV(){var L=(E.pay||"").split("\n").map(function(x){return x.trim()}).filter(Boolean);if(!L.length)return '';
-return '<div class="card"><b>የክፍያ አካውንት</b>'+L.map(function(l){var mt=l.match(/\d[\d\s-]{5,}\d/),d=mt?mt[0].replace(/\D/g,""):"";return '<div class="row" style="margin-top:8px;gap:8px"><span>'+esc(l)+'</span>'+(d?'<button class="alt" data-copy="'+d+'" style="flex:0 0 auto;padding:6px 12px">ቅዳ</button>':'')+'</div>'}).join("")+'<p class="note" style="margin:10px 0 0">ከከፈሉ በኋላ ለአስተዳዳሪው ያሳውቁ፤ እሱ ክፍያውን ይመዘግባል።</p></div>'}
-function chooser(m){var p=E.paid[m.id];return '<div class="row" style="margin:-2px 0 8px;gap:6px;flex-wrap:wrap"><button data-method="cash" data-mid="'+m.id+'">💵 በካሽ</button><button data-method="bank" data-mid="'+m.id+'">🏦 በባንክ</button><button class="alt" data-advopen="'+m.id+'">📅 ቅድሚያ</button>'+(p?'<button class="alt" data-method="none" data-mid="'+m.id+'" style="color:var(--red)">ሰርዝ</button>':'')+'</div>'}
-function advForm(m){var cj=curJD(),e=jdET(cj),e2=jdET(cj+4);return '<div class="card" style="margin:-2px 0 8px"><b>📅 ቅድሚያ ክፍያ · '+esc(m.name)+'</b><label>ከ</label><div class="row" style="gap:6px">'+monthSel("fm",e.m)+'<input id="fd" type="number" inputmode="numeric" value="'+e.d+'" style="flex:0.7"></div><label>እስከ</label><div class="row" style="gap:6px">'+monthSel("tm",e2.m)+'<input id="td" type="number" inputmode="numeric" value="'+e2.d+'" style="flex:0.7"></div><p class="note" id="advp" style="margin:8px 0">'+advTxt(m,e.m,e.d,e2.m,e2.d)+'</p><div class="row" style="gap:6px"><button data-adv="cash">💵 በካሽ</button><button data-adv="bank">🏦 በባንክ</button></div><button class="alt" id="advx" style="width:100%;margin-top:8px">ተው</button></div>'}
-function advNote(m){var L=(m.adv||[]).filter(function(a){return a.to>=E.day});if(!L.length)return '';return L.map(function(a){var r=a.fj?etRange(a.fj,a.tj):'ቀን '+a.from+' እስከ '+a.to;return '📅 ቅድሚያ የተከፈለ፡ '+r+' ('+a.days+' ቀን'+pm(a.method)+')'}).join('<br>')}
-function logV(){if(E.adminUid!=U.uid||!(E.log&&E.log.length))return '';return '<h2>የዕለት ሂሳብ</h2><div class="card">'+E.log.slice().reverse().map(function(r){return '<div class="hist"><span>ቀን '+r.day+(r.jd?' ('+etS(r.jd)+')':'')+' · '+r.n+' ሰው</span><span>💵 '+money(r.cash)+' · 🏦 '+money(r.bank)+(r.other?' · '+money(r.other):'')+'</span></div>'}).join("")+'</div>'}
-function handover(){var ho=E.ho||{},g=E.members.filter(function(m){return m.id==ho.g})[0],ok=ho.check&&g;
-var o='<option value="">ፈራሚ ምረጥ</option>'+E.members.filter(function(m){return !m.won}).map(function(m){return '<option value="'+m.id+'"'+(m.id==ho.g?' selected':'')+'>'+m.num+' · '+esc(m.name)+'</option>'}).join("");
-return '<div class="card"><b>የርክክብ ማረጋገጫ</b><button class="m" data-ho="1" style="margin-top:8px"><span>ቼክ ተረክቧል</span><span class="tag '+(ho.check?'p':'u')+'">'+(ho.check?'አዎ':'አይደለም')+'</span></button><label for="hog">ፈራሚ አባል (ዋስ)</label><select id="hog">'+o+'</select><p class="note" style="margin:10px 0 0;color:var(--'+(ok?'g':'red')+')">'+(ok?'ሽልማቱ ሊሰጥ ይችላል።':'ሽልማቱ ከመሰጠቱ በፊት ቼክ መረከብ እና አንድ አባል መፈረም አለበት።')+'</p></div>'}
-function draw(adm){var el=eligible(),left=lots().filter(function(l){return !lotWon(l)}).length;
-if(!left)return '<div class="card win"><div class="n">🎉</div><div class="p">ዙሩ ተጠናቀቀ</div>'+(adm?'<button id="newround" style="margin-top:10px">አዲስ ዙር ጀምር</button>':'')+'</div>';
-var h='<div class="card win"><div class="note">'+(E.winner?'የአሸናፊው ሽልማት':'የሙሉ እጣ ሽልማት')+'</div><div class="p">'+money(E.winner?(E.winPrize||E.prize):E.prize)+'</div><div class="n" id="wn">'+(rolling||(E.winner?esc(E.winner):'—'))+'</div>'+(adm&&E.winner&&E.winSplit&&!rolling?'<p class="note">'+esc(E.winSplit)+'</p>':'');
-if(adm)h+='<button class="gold" id="roll" '+(el.length?'':'disabled')+' style="width:100%">እጣ አውጣ</button><p class="note">የሚገቡት ቢያንስ አንድ አባል ዛሬ የከፈለ እና ገና ያላሸነፉ '+el.length+' ቁጥሮች ናቸው። ያልከፈለ ድርሻ አይከፈለውም። ቀሪ ያልሸነፉ፡ '+left+'።</p>';else h+='<p class="note">ቀሪ ያልሸነፉ ቁጥሮች፡ '+left+'</p>';
-h+='</div>';
-if(adm&&E.winner&&!rolling)h+=handover()+'<button class="alt" id="ann" style="width:100%">አሸናፊውን አሳውቅ</button>';
-return h}
-function members(adm){
-var h='<div class="card"><b>የእቁብ ቅንብር</b><label for="sn">የእቁብ ስም</label><input id="sn" data-set="name" value="'+esc(E.name)+'"><label for="sp">የሙሉ እጣ ሽልማት (ብር)</label><input id="sp" data-set="prize" type="number" inputmode="numeric" value="'+E.prize+'"><label for="sa">የሙሉ እጣ የዕለት መዋጮ (ብር)</label><input id="sa" data-set="amount" type="number" inputmode="numeric" value="'+E.amount+'">'+dateCtl()+'<label for="sy">የክፍያ አካውንት (አንድ መስመር አንድ አካውንት)</label><textarea id="sy" data-set="pay" style="min-height:90px" placeholder="ንግድ ባንክ 1000123456789 ሩት ታምሩ&#10;ቴሌብር 0913784300">'+esc(E.pay||"")+'</textarea><p class="note" style="margin:8px 0 0">ከቀየሩ በኋላ ከሳጥኑ ውጭ ይንኩ። አዲሱ መጠን ከዚህ በኋላ ለሚወጡ እጣዎች ነው፤ ያለፉ አሸናፊዎች ታሪክ አይቀየርም።</p></div><div class="card"><b>አዲስ አባል ጨምር</b><label for="nn">ስም</label><input id="nn"><label for="np">ስልክ ቁጥር</label><input id="np" type="tel" inputmode="tel" placeholder="0911223344"><div class="row" style="margin-top:10px"><select id="ns"><option value="1">ሙሉ</option><option value="0.5">ግማሽ</option><option value="0.25">ሩብ</option></select><input id="nl" type="number" inputmode="numeric" placeholder="ቁጥር (ባዶ=አዲስ)"></div><button id="addm" style="width:100%;margin-top:10px">ጨምር</button><p class="note" style="margin:8px 0 0">ቁጥር ከጻፉ አባሉ ከዚያ ቁጥር ጋር ይጋራል፤ ባዶ ከሆነ አዲስ ቁጥር ይሰጣል።</p></div><p class="note">ስልክ ቁጥር ያልገባላቸውን ከታች ሞልተው ከሳጥኑ ውጭ ይንኩ። አባሉ በዚህ ቁጥር ነው የሚገባው።</p>';
-h+=byNum().map(function(m){return '<div class="card" style="padding:10px 12px"><div class="row" style="gap:6px"><span class="num" style="flex:0 0 auto">'+m.num+'</span><input data-nm="'+m.id+'" value="'+esc(m.name)+'" style="min-width:0"><span style="display:flex;gap:6px;flex:0 0 auto"><button class="alt" data-share="'+m.id+'" style="padding:6px 10px">'+shName(m.share)+'</button><button class="alt" data-del="'+m.id+'" style="padding:6px 10px;color:var(--red)">'+(delId==m.id?'እርግጠኛ ነኝ?':'አስወግድ')+'</button></span></div><input data-ph="'+m.id+'" type="tel" inputmode="tel" placeholder="ስልክ ቁጥር (0911223344)" value="'+(m.phone?'0'+m.phone.slice(3):'')+'" style="margin-top:8px">'+(m.adv&&m.adv.length?m.adv.map(function(a,i){return '<div class="row" style="gap:6px;margin-top:6px"><span class="note">📅 '+(a.fj?etRange(a.fj,a.tj):'ቀን '+a.from+'–'+a.to)+' ('+a.days+' ቀን'+pm(a.method)+') '+money(a.amt)+'</span><button class="alt" data-advdel="'+m.id+'" data-i="'+i+'" style="flex:0 0 auto;padding:4px 10px;color:var(--red)">'+(delId==m.id+":"+i?'እርግጠኛ ነኝ?':'ሰርዝ')+'</button></div>'}).join(""):'')+(m.won?'<p class="note" style="margin:6px 0 0">🎉 አሸንፏል</p>':'')+'</div>'}).join("");
-return h}
-function history(){return historyBase()+logV()}
-function historyBase(){if(!E.history.length)return '<p class="note">ገና እጣ አልወጣም።</p>';return '<div class="card">'+E.history.slice().reverse().map(function(r){return '<div class="hist"><span>ቀን '+r.day+' · <b>'+r.num+' · '+esc(r.name)+'</b>'+(r.split&&E.adminUid==U.uid?'<br><span class="note">'+esc(r.split)+'</span>':'')+'</span><span>'+money(r.pot)+'</span></div>'}).join("")+'</div>'}
-function rules(){return '<h2>የእቁቡ ህግና ደንብ</h2><div class="card"><ol style="margin:0;padding-left:22px">'+E.rules.split("\n").filter(Boolean).map(function(r){return '<li style="margin-bottom:8px">'+esc(r)+'</li>'}).join("")+'</ol></div>'+lockCtl()+'<button class="alt" id="out" style="width:100%">ውጣ</button>'}
-
-function compressReceipt(file){
-if(!file)return Promise.resolve('');
-return new Promise(function(resolve,reject){
-var objectUrl=URL.createObjectURL(file),img=new Image();
-img.onload=function(){
-URL.revokeObjectURL(objectUrl);
-var sizes=[1100,900,720,600],qualities=[0.7,0.6,0.5,0.4,0.3];
-for(var si=0;si<sizes.length;si++){
-var scale=Math.min(1,sizes[si]/Math.max(img.naturalWidth,img.naturalHeight));
-var canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
-var ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
-for(var qi=0;qi<qualities.length;qi++){var data=canvas.toDataURL('image/jpeg',qualities[qi]);if(data.length<=260000){resolve(data);return;}}
-}
-reject(new Error('ምስሉ ከFirestore የሚቀበለው መጠን በላይ ነው። ትንሽ ወይም የተቀነሰ Screenshot ይምረጡ።'));
-};
-img.onerror=function(){URL.revokeObjectURL(objectUrl);reject(new Error('ምስሉን ማንበብ አልተቻለም።'));};
-img.src=objectUrl;
-});
-}
-
-document.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;
-if(b.dataset.tab){tab=b.dataset.tab;undoAsk=false;render();return}
-if(b.dataset.copy){var cv=b.dataset.copy;if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(cv).then(function(){b.textContent="✓ ተቀድቷል"}).catch(function(){b.textContent=cv})}else{b.textContent=cv}return}
-if(b.id=="in"||b.id=="up"){seen();var p=ph($("ph").value),pin=$("pin").value.trim();if(!p){say("ትክክለኛ የስልክ ቁጥር ያስገቡ (ለምሳሌ 0911223344)");return}if(!/^\d{6}$/.test(pin)){say("PIN 6 ቁጥር መሆን አለበት");return}
-var up=b.id=="up";auth[up?"createUserWithEmailAndPassword":"signInWithEmailAndPassword"](p+"@equb.app",pin).catch(function(er){say(up?(er.code=="auth/email-already-in-use"?"ይህ ቁጥር ተመዝግቧል፤ ይግቡ።":"አልተሳካም፡ "+er.code):"ስልክ ቁጥር ወይም PIN ትክክል አይደለም።")});return}
-if(b.id=="out"){auth.signOut();return}
-if(b.id=="join"){var c=$("cd").value.trim().toUpperCase();if(!c){say("ኮድ ያስገቡ");return}
-db.collection("equbs").doc(c).get().then(function(d){if(!d.exists){say("ይህ ኮድ የለም");return}var x=d.data();if(x.adminUid!=U.uid&&!x.members.some(function(m){return m.phone==PH})){say("ስልክ ቁጥርዎ በአባላት ዝርዝር ውስጥ የለም። አስተዳዳሪውን ያነጋግሩ።");return}
-return db.collection("users").doc(U.uid).set({eq:c}).then(function(){loading=true;render();watch(c)})}).catch(function(er){say("አልተሳካም፡ "+er.code)});return}
-if(b.id=="mk"){var ms=parse($("ls").value);if(!ms.length){say("የአባላት ስም ያስገቡ");return}
-var code=Math.random().toString(36).slice(2,8).toUpperCase();
-var d0={name:$("nm").value.trim()||"እቁብ",prize:Math.max(1,+$("pz").value||6000),amount:Math.max(1,+$("am").value||50),adminUid:U.uid,day:1,paid:{},members:ms,history:[],winner:"",winNum:0,winPrize:0,winSplit:"",ho:{check:false,g:""},rules:RULES};
-db.collection("equbs").doc(code).set(d0).then(function(){return db.collection("users").doc(U.uid).set({eq:code})}).then(function(){loading=true;render();watch(code)}).catch(function(er){say("አልተሳካም፡ "+er.code)});return}
-if(b.id=='submitPayment'){
-var mid=$('payMember')?$('payMember').value:b.dataset.member,member=E&&E.members.filter(function(m){return m.id==mid&&m.phone==PH})[0];
-if(!member){say('የአባል መረጃ አልተገኘም');return}
-var amount=Number($('payAmount').value),method=$('payMethod').value,file=$('payReceipt').files[0];
-if(!(amount>0)){say('ትክክለኛ የገንዘብ መጠን ያስገቡ');return}
-if(method=='bank'&&!file){say('የባንክ ደረሰኝ Screenshot ይጫኑ');return}
-if(file&&(!file.type.match(/^image\//)||file.size>10*1024*1024)){say('Image ፋይል ብቻ፣ እስከ 10MB ይጫኑ');return}
-var btn=b;btn.disabled=true;var msg=$('paymentMsg');if(msg)msg.textContent='ምስሉን በማመጠን እና በመላክ ላይ…';
-var base=db.collection('equbs').doc(CODE),rq=base.collection('paymentRequests').doc();
-compressReceipt(file).then(function(rd){var bt=db.batch();bt.set(rq,{memberId:member.id,memberName:member.name,memberPhone:PH,day:E.day,amount:amount,method:method,hasReceipt:!!rd,status:'pending',createdAt:firebase.firestore.FieldValue.serverTimestamp(),createdBy:U.uid});if(rd)bt.set(base.collection('receipts').doc(rq.id),{data:rd,memberId:member.id,createdBy:U.uid});return bt.commit()}).then(function(){pmInvalidate();if(msg)msg.textContent='✓ ክፍያው ለአስተዳዳሪው ተልኳል። እስኪያረጋግጥ ይጠብቁ።';var pf=$('payReceipt');if(pf)pf.value='';btn.disabled=false;loadPaymentLists()}).catch(function(er){btn.disabled=false;if(msg)msg.textContent='መላክ አልተቻለም፡ '+(er.message||er.code||'unknown')});
-return}
-if(b.dataset.pmrefresh){pmInvalidate();loadPaymentLists();return}
-if(b.dataset.receipt){var rid=b.dataset.receipt,holder=$('rc_'+rid);if(!holder)return;if(holder.innerHTML){holder.innerHTML='';b.textContent='ደረሰኝ አሳይ';return}b.textContent='በመጫን ላይ…';
-db.collection('equbs').doc(CODE).collection('receipts').doc(rid).get().then(function(d){b.textContent='ደረሰኝ ዝጋ';var u=d.exists?String(d.data().data||''):'';if(!/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(u)){holder.textContent='ደረሰኝ አልተገኘም';return}holder.innerHTML='<img src="'+u+'" alt="ደረሰኝ" style="width:100%;max-width:420px;border-radius:8px;border:1px solid var(--line);margin-top:8px">'}).catch(function(er){b.textContent='ደረሰኝ አሳይ';say('መጫን አልተቻለም፡ '+er.code)});return}
-if(b.dataset.approve||b.dataset.reject){if(!E||E.adminUid!=U.uid)return;var pid=b.dataset.approve||b.dataset.reject,approve=!!b.dataset.approve,pr=db.collection('equbs').doc(CODE).collection('paymentRequests').doc(pid);b.disabled=true;
-pr.get().then(function(ds){if(!ds.exists||ds.data().status!='pending')return;var r=ds.data();return pr.update({status:approve?'approved':'rejected',reviewedAt:firebase.firestore.FieldValue.serverTimestamp(),reviewedBy:U.uid}).then(function(){if(!approve)return;if(r.day!=E.day){say('✓ ጸድቋል፤ ግን ይህ የቀን '+r.day+' ክፍያ ነው (አሁን ቀን '+E.day+')፣ በዛሬ ሂሳብ አልገባም።');return}var pmem=E.members.filter(function(m){return m.id==r.memberId})[0];if(!pmem)return;E.part=E.part||{};var cur=E.part[r.memberId]||{},k2=r.method=='cash'?'cash':'bank';cur[k2]=(cur[k2]||0)+Number(r.amount);E.part[r.memberId]=cur;if(cov(pmem)>=due(pmem)-0.001){E.paid=E.paid||{};E.paid[r.memberId]=r.method}return save()})}).then(function(){pmInvalidate();render()}).catch(function(er){say('ማረጋገጥ አልተቻለም፡ '+er.code)});return}
-if(!E||E.adminUid!=U.uid)return;
-if(b.dataset.del){var di=b.dataset.del;if(delId==di){E.members=E.members.filter(function(x){return x.id!=di});delete E.paid[di];delId="";save();render()}else{delId=di;render()}return}
-if(b.dataset.share){var mm=E.members.filter(function(x){return x.id==b.dataset.share})[0];if(mm){var c=[1,0.5,0.25],k=c.indexOf(mm.share),oth=E.members.filter(function(x){return x.num==mm.num&&x!==mm}).reduce(function(t,x){return t+x.share},0);for(var u=1;u<=3;u++){var nx=c[(k+u)%3];if(oth+nx<=1.0001){mm.share=nx;break}}save();render()}return}
-if(b.id=="addm"){var nm=$("nn").value.trim();if(!nm){say("ስም ያስገቡ");return}var pv=$("np").value.trim(),pn=pv?ph(pv):"";if(pv&&!pn){say("ትክክለኛ የስልክ ቁጥር ያስገቡ");return}var sn=Number($("ns").value)||1,mx=E.members.reduce(function(t,m){return Math.max(t,m.num)},0),nn=Math.floor(Number($("nl").value))||mx+1,same=E.members.filter(function(m){return m.num==nn}),used=same.reduce(function(t,m){return t+m.share},0);if(used+sn>1.0001){say("በቁጥር "+nn+" ላይ የቀረው ድርሻ "+Math.round((1-used)*100)+"% ብቻ ነው።");return}E.members.push({id:"m"+Date.now(),name:nm,phone:pn,num:nn,share:sn,won:same.length?same[0].won:false});save();render();return}
-if(b.dataset.advopen){advFor=b.dataset.advopen;render();return}
-if(b.id=="advx"){advFor="";render();return}
-if(b.dataset.adv){var am=E.members.filter(function(x){return x.id==advFor})[0];if(!am)return;var fm=+$("fm").value,fd=Math.floor(+$("fd").value),tm=+$("tm").value,td=Math.floor(+$("td").value);if(!(fd>=1&&fd<=(fm==13?6:30))||!(td>=1&&td<=(tm==13?6:30))){say("ቀኑን በትክክል ያስገቡ (ወር 1–30፣ ጳጉሜ 1–6)");return}var cc=advCalc(fm,fd,tm,td);if(cc.n>400){say("ክልሉ በጣም ረጅም ነው");return}var af=E.day+(cc.fj-curJD()),at=E.day+(cc.tj-curJD()),an=cc.n;var ov=(am.adv||[]).some(function(a){return af<=a.to&&at>=a.from});if(ov){say("ከዚህ በፊት በተመዘገበ ቅድሚያ ክፍያ ቀናት ጋር ይደራረባል።");return}
-var amt=due(am)*an,mt3=b.dataset.adv;am.adv=am.adv||[];am.adv.push({from:af,to:at,days:an,amt:amt,method:mt3,fj:cc.fj,tj:cc.tj,rec:E.day});E.advIn=E.advIn||[];E.advIn.push({id:am.id,amt:amt,method:mt3,days:an});if(af<=E.day&&E.day<=at)E.paid[am.id]="adv";advFor="";payFor="";save();render();say("✓ "+am.name+" "+etRange(cc.fj,cc.tj)+" ("+an+" ቀን) ተመዝግቧል");return}
-if(b.dataset.advdel){var dk=b.dataset.advdel+":"+b.dataset.i;if(delId==dk){var dm=E.members.filter(function(x){return x.id==b.dataset.advdel})[0];if(dm&&dm.adv){var da=dm.adv.splice(+b.dataset.i,1)[0];if(E.paid[dm.id]=="adv"&&!dm.adv.some(function(a){return a.from<=E.day&&E.day<=a.to}))delete E.paid[dm.id];var ki=-1;(E.advIn||[]).forEach(function(a,i){if(ki<0&&a.id==dm.id&&a.amt==da.amt&&a.method==da.method)ki=i});if(ki>=0)E.advIn.splice(ki,1)}delId="";save();render()}else{delId=dk;render()}return}
-if(b.dataset.method){var id2=b.dataset.mid,mt=b.dataset.method;if(mt=="none"){delete E.paid[id2];if(E.part)delete E.part[id2]}else{E.paid[id2]=mt;if(E.part)delete E.part[id2]};payFor="";advFor="";save();render();return}
-if(b.dataset.pay){var id=b.dataset.pay;advFor="";payFor=payFor==id?"":id;render();return}
-if(b.id=="undo"){var ul=E.undos||[];if(!ul.length)return;if(!undoAsk){undoAsk=true;render();return}var u=ul[ul.length-1];E.day=u.day;E.jd=u.jd;E.paid=u.paid;E.part=u.part;E.advIn=u.advIn;E.winner=u.winner;E.winNum=u.winNum;E.winSplit=u.winSplit;E.winPrize=u.winPrize;E.ho=u.ho;E.log=(E.log||[]).slice(0,u.logLen);E.members.forEach(function(m){if(u.adv[m.id]!==undefined)m.adv=u.adv[m.id]});E.undos=ul.slice(0,-1);if(!E.undos.length)delete E.undos;undoAsk=false;save();render();say("✓ ወደ ቀን "+E.day+" ተመልሷል");return}
-if(b.id=="next"){E.undos=(E.undos||[]).concat([snap()]).slice(-5);undoAsk=false;var T2=tot();E.log=E.log||[];E.log.push({day:E.day,jd:curJD(),cash:T2.cash,bank:T2.bank,other:T2.other,n:T2.n,pre:T2.pre});E.jd=curJD()+1;E.day++;E.paid={};E.part={};E.advIn=[];E.members.forEach(function(m){(m.adv||[]).forEach(function(a){if(a.from<=E.day&&E.day<=a.to)E.paid[m.id]="adv"})});E.winner="";E.winNum=0;E.winSplit="";save();render();return}
-if(b.id=="ntf"){var u=E.members.filter(function(m){return !E.paid[m.id]}).map(function(m){return m.name});share("እቁብ "+E.name+" ቀን "+E.day+"። ዛሬ ክፍያ ያልከፈሉ፡ "+(u.join("፣ ")||"የለም")+"። እባክዎ ይክፈሉ።"+(E.pay?" የክፍያ አካውንት፡ "+E.pay.split("\n").map(function(x){return x.trim()}).filter(Boolean).join("፤ "):""));return}
-if(b.id=="ann"){share("እቁብ "+E.name+" ቀን "+E.day+"። ዛሬ አሸናፊ፡ "+E.winner+" ("+money(E.winPrize)+")።");return}
-if(b.dataset.ho){E.ho=E.ho||{check:false,g:""};E.ho.check=!E.ho.check;save();render();return}
-if(b.id=="newround"){E.members.forEach(function(m){m.won=false});E.winner="";save();render();return}
-if(b.id=="roll"){var el=eligible();if(!el.length||rolling)return;var pick=el[rnd(el.length)],i=0;b.disabled=true;
-var t=setInterval(function(){var q=el[rnd(el.length)];rolling=q.num+" · "+lotName(q);var w=$("wn");if(w)w.textContent=rolling;
-if(++i>22){clearInterval(t);rolling="";pick.ms.forEach(function(m){m.won=true});E.winner=pick.num+" · "+lotName(pick);E.winNum=pick.num;E.winPrize=lotPrize(pick);E.winSplit=lotSplit(pick);E.ho={check:false,g:""};E.history.push({day:E.day,num:pick.num,name:lotName(pick),pot:lotPrize(pick),split:lotSplit(pick)});save();render()}},90)}
-});
-document.addEventListener("input",function(e){if(!E||!/^(fm|fd|tm|td)$/.test(e.target.id))return;var m=E.members.filter(function(x){return x.id==advFor})[0];if(!m)return;$("advp").textContent=advTxt(m,+$("fm").value,+$("fd").value,+$("tm").value,+$("td").value)});
-document.addEventListener("change",function(e){
-if(e.target.id=="lockSel"){try{localStorage.setItem(LKEY,e.target.value)}catch(x){}say("✓ ተቀምጧል");return}
-if(e.target.id=="payMember"&&E){var pmm=E.members.filter(function(x){return x.id==e.target.value})[0];if(pmm&&$("payAmount"))$("payAmount").value=Math.round(rem(pmm)*100)/100;return}
-if(!E||!U||E.adminUid!=U.uid)return;
-if(e.target.id=="hog"){E.ho=E.ho||{};E.ho.g=e.target.value;save();render();return}
-if(e.target.dataset&&e.target.dataset.jd){var dd=Math.floor(+$("jdy").value),dmo=+$("jm").value,dy=Math.floor(+$("jyy").value);if(!(dd>=1&&dd<=(dmo==13?6:30))||!(dy>1900)){say("ቀኑን በትክክል ያስገቡ");return}E.jd=etJD(dy,dmo,dd);save();render();say("✓ የዛሬ ቀን ተቀምጧል");return}
-if(e.target.dataset&&e.target.dataset.set){var k=e.target.dataset.set,sv=e.target.value.trim();if(k=="name"){if(!sv)return;E.name=sv}else if(k=="pay"){E.pay=sv}else{var nn2=Number(sv);if(!(nn2>0)){say("ትክክለኛ ቁጥር ያስገቡ");return}E[k]=Math.round(nn2)}save();render();say("✓ ተቀምጧል");return}
-if(e.target.dataset&&e.target.dataset.nm){var m2=E.members.filter(function(x){return x.id==e.target.dataset.nm})[0],nv=e.target.value.trim();if(m2&&nv){m2.name=nv;save();render();say("✓ ተቀምጧል")}return}
-if(e.target.dataset&&e.target.dataset.ph){var m=E.members.filter(function(x){return x.id==e.target.dataset.ph})[0],v=e.target.value.trim(),pn=v?ph(v):"";if(!m)return;if(v&&!pn){say("ትክክለኛ የስልክ ቁጥር ያስገቡ");return}m.phone=pn;save();render();say("✓ "+m.name+" ተቀምጧል")}
-});
-setInterval(function(){if(document.visibilityState=="visible"&&!lockExpired())seen()},10000);
-document.addEventListener("visibilitychange",function(){if(document.visibilityState=="hidden")seen();else if(U&&lockExpired())auth.signOut()});
-if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});
-</script>
-</body>
-</html>
+/* ---------- i18n ---------- */
+var LANG=localStorage.getItem("equb-lang")||"am";
+var T={
+ am:{
+  title:"እቁብ",loginSub:"በስልክ ቁጥርዎ እና በ6 ቁጥር PIN ይግቡ።",phone:"ስልክ ቁጥር",pin:"PIN (6 ቁጥር)",newAcc:"አዲስ መለያ ክፈት",login:"ግባ",logout:"ውጣ",
+  forgotPin:"PIN ርሳ? Admin አዲስ PIN ይሰጥዎታል።",forgotPinSend:"ጥያቄ ላክ",forgotPinOk:"✓ ጥያቄው ወደ Admin ተልኳል። Admin አዲስ PIN ሲሰጥዎ ይግቡ።",forgotPinNone:"ስልክ ቁጥር ያስገቡ",forgotPinNoAcc:"ይህ ስልክ ቁጥር አልተመዘገበም።",
+  pinWrong:"ስልክ ቁጥር ወይም PIN ትክክል አይደለም።",pinExist:"ይህ ቁጥር ተመዝግቧል፤ ይግቡ።",pin6:"PIN 6 ቁጥር መሆን አለበት",phoneBad:"ትክክለኛ የስልክ ቁጥር ያስገቡ (ለምሳሌ 0911223344)",
+  joinEq:"እቁብ ተቀላቀል",eqCode:"የእቁብ ኮድ (ከአስተዳዳሪው ያግኙ)",join:"ተቀላቀል",newEq:"አዲስ እቁብ ፍጠር",eqName:"የእቁብ ስም",prizeFull:"የሙሉ እጣ ሽልማት (ብር)",dailyFull:"የሙሉ እጣ የዕለት መዋጮ (ብር)",membersLbl:"አባላት",membersHint:"አንድ መስመር አንድ እጣ ቁጥር። ቅርጸት፡ ስም ስልክ ድርሻ (ድርሻ ከለ ሙሉ)። ሁለት ሰው ከተጋሩ በ + ያገናኙ፡ ሰላም 0911223344 ግማሽ + ዮሐንስ 0922334455 ግማሽ",createEq:"እቁብ ፍጠር",
+  codeLbl:"የእቁብ ኮድ",codeShare:"(ለአባላት ያካፍሉ)",day:"ቀን",fullPrize:"ሙሉ እጣ",perDay:"በቀን",version:"ስሪት",
+  unpaid:"አልከፈለም",paid:"ከፍሏል",partial:"ቀሪ",paidSoFar:"✓ ከፍሏል",cash:"ካሽ",bank:"ባንክ",adv:"ቅድሚያ",
+  today:"ዛሬ",draw:"እጣ",members:"አባላት",history:"ታሪክ",rules:"ህጎች",myStatus:"የኔ ሁኔታ",
+  paidCount:"የከፈሉ",collected:"የተሰበሰበ",cashTot:"💵 ካሽ",bankTot:"🏦 ባንክ",otherTot:"· ያልተለየ",prePaid:"· ቅድሚያ የተከፈለ",
+  tapMember:"አባሉን ሲነኩ ክፍያው በካሽ ወይም በባንክ መሆኑን ይመርጣሉ።",
+  closeDay:"ቀኑን መዝጋት",notifyUnpaid:"ላልከፈሉ አሳውቅ",nextDay:"ቀጣይ ቀን",undo:"↩ ወደ ኋላ ተመለስ",undoConfirm:"እርግጠኛ ነኝ? ከዚያ ወዲህ የተደረጉ ለውጦች ይጠፋሉ",undoTo:"(ወደ ቀን ",
+  noMemberPhone:"ስልክ ቁጥርዎ በዚህ እቁብ አባላት ውስጥ አልተገኘም።",contactAdmin:"አስተዳዳሪውን ያነጋግሩ።",yourStatus:"የእርስዎ ሁኔታ",todayDue:"የዛሬ መዋጮ",wonYes:"🎉 ቁጥርዎ አሸንፏል",wonNo:"ቁጥርዎ ገና አላሸነፈም",
+  payHist:"የክፍያ ታሪክ",loading:"በመጫን ላይ…",noPayHist:"ገና የክፍያ ታሪክ የለም።",submitPay:"ክፍያ አስገባ",forWhichNum:"ለየትኛው ቁጥር",amtPaid:"የከፈሉት መጠን (ብር)",payType:"የክፍያ አይነት",advOpt:"ቅድሚያ (ብዙ ቀን)",advDays:"ስንት ቀን",advHint:"ቅድሚያ ከመረጡ ስንት ቀን እየከፈሉ እንደሆነ ያስገቡ። መጠኑ በራሱ ይሰላል።",
+  receiptBank:"የባንክ ደረሰኝ Screenshot / Image",receiptHint:"በባንክ ከከፈሉ ደረሰኙን መጫን ግዴታ ነው። ከፍለዋል ካሉ የቀሪውን ብቻ ይላኩ። ምስሉ በራሱ ይጠቃለላል፤ ክፍያው Admin እስኪያረጋግጥ ድረስ Pending ይሆናል።",
+  sendPay:"ክፍያ ላክ",sendPayOk:"✓ ክፍያው ለአስተዳዳሪው ተልኳል። እስኪያረጋግጥ ይጠብቁ።",sendFail:"መላክ አልተቻለም፡",compress:"ምስሉን በማመጠን እና በመላክ ላይ…",
+  payConfirm:"የክፍያ ማረጋገጫዎች",pendingWait:"የክፍያ ማረጋገጫ ይጠብቃል",seeTodayBottom:"— \"ዛሬ\" ገጽ ታች ይመልከቱ",loadingPay:"የተላኩ ክፍያዎችን በመጫን ላይ…",noSentPay:"ገና የተላከ ክፍያ የለም።",
+  approved:"ተፈቅዷል",rejected:"ተከልክሏል",pending:"በመጠባበቅ ላይ",approve:"አጽድቅ",reject:"ከልክል",showReceipt:"ደረሰኝ አሳይ",closeReceipt:"ደረሰኝ ዝጋ",noReceipt:"ደረሰኝ አልተገኘም",receiptLoadFail:"መጫን አልተቻለም፡",
+  approveOk:"✓ ጸድቋል፤ ግን ይህ የቀን ",approveOk2:"ክፍያ ነው (አሁን ቀን ",approveOk3:")፣ በዛሬ ሂሳብ አልገባም።",
+  payAccount:"የክፍያ አካውንት",copy:"ቅዳ",copied:"✓ ቀድቷል",payAfterNote:"ከከፈሉ በኋላ ለአስተዳዳሪው ያሳውቁ፤ እሱ ክፍያውን ይመዘግባል።",
+  byCash:"💵 በካሽ",byBank:"🏦 በባንክ",byAdv:"📅 ቅድሚያ",delete:"ሰርዝ",
+  advForm:"📅 ቅድሚያ ክፍያ",from:"ከ",to:"እስከ",leave:"ተው",advReg:"✓ ተመዝግቧል",advOverlap:"ከዚህ በፊት በተመዘገበ ቅድሚያ ክፍያ ቀናት ጋር ይደራረባል።",advLong:"ክልሉ በጣም ረጅም ነው",advDateBad:"ቀኑን በትክክል ያስገቡ (ወር 1–30፣ ጳጉሜ 1–6)",advPaidNote:"📅 ቅድሚያ የተከፈለ፡",days:"ቀን",
+  dailyLedger:"የዕለት ሂሳብ",handover:"የርክክብ ማረጋገጫ",checkReceived:"ቼክ ተረክቧል",yes:"አዎ",no:"አይደለም",guarantor:"ፈራሚ አባል (ዋስ)",pickGuarantor:"ፈራሚ ምረጥ",canGive:"ሽልማቱ ሊሰጥ ይችላል።",mustGive:"ሽልማቱ ከመሰጠቱ በፊት ቼክ መረከብ እና አንድ አባል መፈረም አለበት።",
+  roundDone:"ዙሩ ተጠናቀቀ",newRound:"አዲስ ዙር ጀምር",winnerPrize:"የአሸናፊው ሽልማት",fullPrize2:"የሙሉ እጣ ሽልማት",drawBtn:"እጣ አውጣ",
+  eligibleNote:"የሚገቡት ቢያንስ አንድ አባል ዛሬ የከፈለ እና ገና ያላሸነፉ ",eligibleNote2:" ቁጥሮች ናቸው። ያልከፈለ ድርሻ አይከፈለውም። ቀሪ ያልሸነፉ፡ ",remaining:"ቀሪ ያልሸነፉ ቁጥሮች፡",announce:"አሸናፊውን አሳውቅ",
+  eqSettings:"የእቁብ ቅንብር",payAccountLbl:"የክፍያ አካውንት (አንድ መስመር አንድ አካውንት)",payAccountPh:"ንግድ ባንክ 1000123456789 ሩት ታምሩ&#10;ቴሌብር 0913784300",settingsNote:"ከቀየሩ በኋላ ከሳጥኑ ውጭ ይንኩ። አዲሱ መጠን ከዚህ በኋላ ለሚወጡ እጣዎች ነው፤ ያለፉ አሸናፊዎች ታሪክ አይቀየርም።",
+  addMember:"አዲስ አባል ጨምር",name:"ስም",numPlaceholder:"ቁጥር (ባዶ=አዲስ)",add:"ጨምር",numNote:"ቁጥር ከጻፉ አባሉ ከዚያ ቁጥር ጋር ይጋራል፤ ባዶ ከሆነ አዲስ ቁጥር ይሰጣል።",
+  phoneNote:"ስልክ ቁጥር ያልገባላቸውን ከታች ሞልተው ከሳጥኑ ውጭ ይንኩ። አባሉ በዚህ ቁጥር ነው የሚገባው።",remove:"አስወግድ",sure:"እርግጠኛ ነኝ?",won:"🎉 አሸንፏል",
+  noDraw:"ገና እጣ አልወጣም።",rulesTitle:"የእቁቡ ህግና ደንብ",autoLogout:"🔒 ራስ-ሰር መውጫ",autoLogoutHint:"app ከተዘጋ ወይም ከተተወ በኋላ ከዚህ ጊዜ በላይ ከቆየ ስልክ ቁጥር እና PIN እንደገና ይጠይቃል። ይህ በዚህ ስልክ ላይ ብቻ ይቀመጣል።",
+  after1:"ከ1 ደቂቃ በኋላ",after5:"ከ5 ደቂቃ በኋላ",after30:"ከ30 ደቂቃ በኋላ",never:"በጭራሽ (ውጣ እስክል ድረስ)",saved:"✓ ተቀምጧል",dateLbl:"የዛሬ ቀን (ዕለቱ)",dateNote:"ቀጣይ ቀን ሲነኩ ቀኑ በራሱ በአንድ ይጨምራል።",dateBad:"ቀኑን በትክክል ያስገቡ",dateSet:"✓ የዛሬ ቀን ተቀምጧል",numBad:"ትክክለኛ ቁጥር ያስገቡ",shareFrac:"የቀረው ድርሻ",onlyPct:"% ብቻ ነው።",nameNeed:"ስም ያስገቡ",codeNeed:"ኮድ ያስገቡ",noCode:"ይህ ኮድ የለም",notInMembers:"ስልክ ቁጥርዎ በአባላት ዝርዝር ውስጥ የለም። አስተዳዳሪውን ያነጋግሩ።",
+  done:"✓ ተቀምጧል",undoDone:"✓ ወደ ቀን ",back:"ተመልሷል",
+  notifEq:"እቁብ ",notifDay:" ቀን ",notifUnpaid:"። ዛሬ ክፍያ ያልከፈሉ፡ ",notifNone:"የለም",notifPay:"። እባክዎ ይክፈሉ።",notifAcc:" የክፍያ አካውንት፡ ",notifWin:"። ዛሬ አሸናፊ፡ ",notifWinAmt:" (",
+  pinResetTitle:"PIN ርሳ",pinResetReq:"የPIN ርሳ ጥ
