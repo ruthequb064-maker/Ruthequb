@@ -74,7 +74,7 @@ function cov(m){var t=0,p=E.part&&E.part[m.id];if(p)t+=(p.cash||0)+(p.bank||0);r
 function rem(m){return E.paid&&E.paid[m.id]?0:Math.max(0,due(m)-cov(m))}
 function payPlanText(m){var p=payPlan(m,rem(m)||due(m));return p.err||p.txt}
 function startDay(m){var d=E.day;if(rem(m)<=0.001)d++;while((m.adv||[]).some(function(a){return d>=a.from&&d<=a.to}))d++;return d}
-function payPlan(m,amt){var r=rem(m),f=startDay(m);if(!(amt>0))return{err:""};if(f==E.day&&amt<=r+0.01)return{days:1,adv:false,from:f,txt:amt<r-0.01?"የዛሬ ከፊል ክፍያ፤ ቀሪ "+money(r-amt):"የዛሬ ክፍያ"};var n=Math.round(amt/due(m));if(f==E.day&&r<due(m)-0.01)return{err:"መጀመሪያ የዛሬውን ቀሪ "+money(r)+" ብቻ ይላኩ።"};if(n<1||n>400||Math.abs(amt-n*due(m))>0.01)return{err:"መጠኑ የቀን መዋጮ "+money(due(m))+" ብዜት መሆን አለበት።"};var j=curJD()+f-E.day;return{days:n,adv:true,from:f,txt:"📅 "+(n>1?etRange(j,j+n-1):jdET(j).d+" "+MN[jdET(j).m-1])+" ("+n+" ቀን)"}}
+function payPlan(m,amt){var r=rem(m),f=startDay(m);if(!(amt>0))return{err:""};if(f==E.day&&amt<=r+0.01)return{days:1,adv:false,from:f,txt:amt<r-0.01?"የዛሬ ከፊል ክፍያ፤ ቀሪ "+money(r-amt):"የዛሬ ክፍያ"};var n=Math.round(amt/due(m));if(f==E.day&&r<due(m)-0.01)return{err:"መጀመሪያ የዛሬውን ቀሪ "+money(r)+" ብቻ ይላኩ።"};if(n<1||n>400||Math.abs(amt-n*due(m))>0.01)return{err:"መጠኑ የቀን መዋጮ "+money(due(m))+" ብዜት መሆን አለበት።"};var j=curJD()+f-E.day;return{days:n,adv:true,from:f,txt:"📅 "+(n>1?etRange(j,j+n-1):etS(j))+" ("+n+" ቀን)"}}
 function isFull(m){return !!E.paid[m.id]||cov(m)>=due(m)-0.001}
 var MN=["መስከረም","ጥቅምት","ኅዳር","ታኅሣሥ","ጥር","የካቲት","መጋቢት","ሚያዝያ","ግንቦት","ሰኔ","ሐምሌ","ነሐሴ","ጳጉሜ"];
 function gJD(Y,M,D){var a=Math.floor((14-M)/12),y=Y+4800-a,m=M+12*a-3;return D+Math.floor((153*m+2)/5)+365*y+Math.floor(y/4)-Math.floor(y/100)+Math.floor(y/400)-32045}
@@ -82,13 +82,13 @@ function todayJD(){var t=new Date();return gJD(t.getFullYear(),t.getMonth()+1,t.
 function etFix(y,m,d){return 2795+365*(y-1)+Math.floor(y/4)+30*(m-1)+d}
 function etJD(y,m,d){return etFix(y,m,d)+1721425}
 function jdET(j){var f=j-1721425,y=Math.floor((4*(f-2796)+1463)/1461),m=Math.floor((f-etFix(y,1,1))/30)+1,d=f+1-etFix(y,m,1);return{y:y,m:m,d:d}}
-function etS(j){var e=jdET(j);return MN[e.m-1]+" "+e.d}
-function etRange(a,b){var x=jdET(a),y=jdET(b);return x.m==y.m&&x.y==y.y?MN[x.m-1]+" "+x.d+"–"+y.d:etS(a)+" – "+etS(b)}
-function curJD(){return E.jd||todayJD()}
+function etS(j){if(APP_LANG=="en")return new Date((j-2440588)*864e5).toLocaleDateString("en-GB",{day:"numeric",month:"short",timeZone:"UTC"});var e=jdET(j);return MN[e.m-1]+" "+e.d}
+function etRange(a,b){if(APP_LANG=="en")return etS(a)+" – "+etS(b);var x=jdET(a),y=jdET(b);return x.m==y.m&&x.y==y.y?MN[x.m-1]+" "+x.d+"–"+y.d:etS(a)+" – "+etS(b)}
+function curJD(){return todayJD()}
 function advCalc(fm,fd,tm,td){var cy=jdET(curJD()).y,fj=etJD(cy,fm,fd),tj=etJD(cy,tm,td);if(tj<fj)tj=etJD(cy+1,tm,td);return{fj:fj,tj:tj,n:tj-fj+1}}
 function advTxt(m,fm,fd,tm,td){var c=advCalc(fm,fd,tm,td);return etRange(c.fj,c.tj)+' · '+c.n+' ቀን · '+money(due(m)*c.n)}
 function monthSel(id,sel){return '<select id="'+id+'" style="flex:1.3">'+MN.map(function(n,i){return '<option value="'+(i+1)+'"'+(i+1==sel?' selected':'')+'>'+n+'</option>'}).join("")+'</select>'}
-function dateCtl(){var e=jdET(curJD());return '<label>የዛሬ ቀን (ዕለቱ)</label><div class="row" style="gap:6px">'+monthSel("jm",e.m).replace('<select','<select data-jd="1"')+'<input id="jdy" data-jd="1" type="number" inputmode="numeric" value="'+e.d+'" style="flex:0.7"><input id="jyy" data-jd="1" type="number" inputmode="numeric" value="'+e.y+'" style="flex:0.9"></div><p class="note" style="margin:6px 0 0">ቀጣይ ቀን ሲነኩ ቀኑ በራሱ በአንድ ይጨምራል።</p>'}
+function dateCtl(){return '<p class="note">የዛሬ ቀን፡ '+etS(curJD())+' (ከስልኩ በራሱ ይወሰዳል)</p>'}
 function pm(p){return p=="cash"?" · ካሽ":p=="bank"?" · ባንክ":p=="adv"?" · ቅድሚያ":""}
 function tot(){var c=0,b=0,o=0,n=0,pre=0;E.members.forEach(function(m){var p=E.paid[m.id],pt=E.part&&E.part[m.id];if(!p&&!pt)return;if(p)n++;var d=due(m);if(p=="adv")pre++;else if(pt){c+=(pt.cash||0);b+=(pt.bank||0)}else if(p=="cash")c+=d;else if(p=="bank")b+=d;else if(p)o+=d});(E.advIn||[]).forEach(function(a){if(a.method=="cash")c+=a.amt;else b+=a.amt});
 return{cash:c,bank:b,other:o,n:n,pre:pre}}
@@ -335,6 +335,7 @@ setInterval(function(){if(document.visibilityState=="visible"&&!lockExpired())se
 document.addEventListener("visibilitychange",function(){if(document.visibilityState=="hidden")seen();else if(U&&!locked&&lockExpired())lock()});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});
 document.addEventListener("input",function(e){if(e.target.id!="payAmount"||!E)return;var id=$("submitPayment").dataset.member,m=E.members.filter(function(x){return x.id==id})[0];if(!m)return;var p=payPlan(m,+e.target.value);$("dayp").textContent=p.err||p.txt||""});
+var shownDay=todayJD();setInterval(function(){var d=todayJD();if(d!=shownDay){shownDay=d;if(E&&!locked)render()}},30000);
 </script>
 </body>
 </html>
