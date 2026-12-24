@@ -2,7 +2,7 @@
 <html lang="am">
 <head>
 <meta charset="utf-8">
-<title>እቁብ</title>
+<title>ሩት እቁብ</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0F5C4D">
 <link rel="manifest" href="manifest.json">
@@ -125,7 +125,7 @@ function toolsBar(){return '<div class="toptools"><button class="alt" id="themeT
 function translatePage(){
  if(APP_LANG!=="en")return;
  var dict={
- "እቁብ":"Equb","ዛሬ":"Today","እጣ":"Draw","አባላት":"Members","ታሪክ":"History","ህጎች":"Rules",
+ "እቁብ":"Equb","ሩት እቁብ":"Ruth Equb","ዛሬ":"Today","እጣ":"Draw","አባላት":"Members","ታሪክ":"History","ህጎች":"Rules",
  "የኔ ሁኔታ":"My status","የእርስዎ ሁኔታ":"Your status","ጠቅላላ የጣሉት ብር":"Total you have paid (ETB)","የከፈሉ":"Paid","የተሰበሰበ":"Collected",
  "ክፍያ አስገባ":"Submit payment","የከፈሉት መጠን (ብር)":"Amount paid (ETB)",
  "የክፍያ አይነት":"Payment method","ባንክ":"Bank","ካሽ":"Cash","ቅድሚያ / የቀን ክፍያ":"Advance / daily payment",
@@ -159,14 +159,14 @@ if(!U){a.innerHTML=toolsBar()+loginV();translatePage();return}
  if(locked){a.innerHTML=toolsBar()+lockV();translatePage();return}
 if(!E){a.innerHTML=toolsBar()+startV();translatePage();return}
 a.innerHTML=toolsBar()+main();translatePage();loadPaymentLists()}
-function loginV(){var m=errMsg;errMsg="";return '<h1>እቁብ</h1><p class="sub">በስልክ ቁጥር፣ በእቁብ ኮድ እና በሚስጥር ቁጥርዎ ይግቡ።</p><div class="card"><label for="ph">ስልክ ቁጥር</label><input id="ph" type="tel" inputmode="tel" placeholder="0911223344" autocomplete="username"><label for="cd">የእቁብ ኮድ</label><input id="cd" autocapitalize="characters" placeholder="ABC123"><label for="pin">ሚስጥር ቁጥር (6 ቁጥር)</label><input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password"><p class="note">ለመጀመሪያ ጊዜ ከሆነ የራስዎን 6 ቁጥር ይፍጠሩ፤ እንዳይረሱት።</p><p id="msg" class="note" style="color:var(--red)">'+esc(m)+'</p><button id="in" style="width:100%">ግባ</button></div>'}
-function lockV(){var adm=PH==ADMIN;return '<h1>እቁብ</h1><p class="sub">ስልክ ቁጥር፡ '+esc(PH)+'</p><div class="card">'+(adm?'<label for="pin">የአድሚን ፓስወርድ</label><input id="pin" type="password" inputmode="numeric" maxlength="6">':'')+'<p id="msg" class="note" style="color:var(--red)"></p><button id="unlock" style="width:100%">ግባ</button><button class="alt" id="other" style="width:100%;margin-top:8px">በሌላ ቁጥር ግባ</button></div>'}
+function loginV(){var m=errMsg;errMsg="";return '<h1>ሩት እቁብ</h1><p class="sub">በስልክ ቁጥር፣ በእቁብ ኮድ እና በሚስጥር ቁጥርዎ ይግቡ።</p><div class="card"><label for="ph">ስልክ ቁጥር</label><input id="ph" type="tel" inputmode="tel" placeholder="0911223344" autocomplete="username"><label for="cd">የእቁብ ኮድ</label><input id="cd" autocapitalize="characters" placeholder="ABC123"><label for="pin">ሚስጥር ቁጥር (6 ቁጥር)</label><input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password"><p class="note">ለመጀመሪያ ጊዜ ከሆነ የራስዎን 6 ቁጥር ይፍጠሩ፤ እንዳይረሱት።</p><p id="msg" class="note" style="color:var(--red)">'+esc(m)+'</p><button id="in" style="width:100%">ግባ</button></div>'}
+function lockV(){var adm=PH==ADMIN;return '<h1>ሩት እቁብ</h1><p class="sub">ስልክ ቁጥር፡ '+esc(PH)+'</p><div class="card">'+(adm?'<label for="pin">የአድሚን ፓስወርድ</label><input id="pin" type="password" inputmode="numeric" maxlength="6">':'')+'<p id="msg" class="note" style="color:var(--red)"></p><button id="unlock" style="width:100%">ግባ</button><button class="alt" id="other" style="width:100%;margin-top:8px">በሌላ ቁጥር ግባ</button></div>'}
 function lock(){locked=true;stop();E=null;loading=false;render()}
 function deny(t){errMsg=t;var u=auth.currentUser,n=pend&&pend.isNew;pend=null;if(n&&u)u.delete().catch(function(){auth.signOut()});else auth.signOut()}
 function openApp(){loading=true;render();var u=U,c=pend&&pend.code,bad="የእቁብ ኮድ ወይም ስልክ ቁጥር ትክክል አይደለም። አስተዳዳሪውን ያነጋግሩ።",users=db.collection("users").doc(u.uid);
 if(c){db.collection("equbs").doc(c).get().then(function(d){var x=d.exists&&d.data();if(!x||(x.adminUid!=u.uid&&!x.members.some(function(m){return m.phone==PH}))){deny(bad);return}return users.set({eq:c}).then(function(){pend=null;watch(c)})}).catch(function(){deny(bad)});return}
 users.get().then(function(d){if(d.exists&&d.data().eq){pend=null;watch(d.data().eq)}else if(PH==ADMIN){pend=null;loading=false;render()}else deny("የእቁብ ኮድ ያስገቡ።")}).catch(function(e){deny("አልተሳካም፡ "+e.code)})}
-function startV(){if(PH!=ADMIN)return '<h1>እቁብ</h1><p class="sub">እቁብ አልተገኘም።</p><button id="other">ተመለስ</button>';return '<h1>እቁብ</h1><p class="sub">ስልክ ቁጥር፡ '+esc(PH)+'</p><p id="msg" class="note" style="color:var(--red)"></p><div class="card"><h2 style="margin-top:0">አዲስ እቁብ ፍጠር</h2><label for="nm">የእቁብ ስም</label><input id="nm"><label for="pz">የሙሉ እጣ ሽልማት (ብር)</label><input id="pz" type="number" inputmode="numeric" value="6000"><label for="am">የሙሉ እጣ የዕለት መዋጮ (ብር)</label><input id="am" type="number" inputmode="numeric" value="50"><label for="ls">አባላት</label><p class="note" style="margin:0 0 6px">አንድ መስመር አንድ እጣ ቁጥር። ቅርጸት፡ ስም ስልክ ድርሻ (ድርሻ ከሌለ ሙሉ)። ሁለት ሰው ከተጋሩ በ + ያገናኙ፡ ሰላም 0911223344 ግማሽ + ዮሐንስ 0922334455 ግማሽ</p><textarea id="ls"></textarea><button id="mk" style="width:100%;margin-top:10px">እቁብ ፍጠር</button></div><button class="alt" id="out" style="width:100%">ውጣ</button>'}
+function startV(){if(PH!=ADMIN)return '<h1>ሩት እቁብ</h1><p class="sub">እቁብ አልተገኘም።</p><button id="other">ተመለስ</button>';return '<h1>ሩት እቁብ</h1><p class="sub">ስልክ ቁጥር፡ '+esc(PH)+'</p><p id="msg" class="note" style="color:var(--red)"></p><div class="card"><h2 style="margin-top:0">አዲስ እቁብ ፍጠር</h2><label for="nm">የእቁብ ስም</label><input id="nm"><label for="pz">የሙሉ እጣ ሽልማት (ብር)</label><input id="pz" type="number" inputmode="numeric" value="6000"><label for="am">የሙሉ እጣ የዕለት መዋጮ (ብር)</label><input id="am" type="number" inputmode="numeric" value="50"><label for="ls">አባላት</label><p class="note" style="margin:0 0 6px">አንድ መስመር አንድ እጣ ቁጥር። ቅርጸት፡ ስም ስልክ ድርሻ (ድርሻ ከሌለ ሙሉ)። ሁለት ሰው ከተጋሩ በ + ያገናኙ፡ ሰላም 0911223344 ግማሽ + ዮሐንስ 0922334455 ግማሽ</p><textarea id="ls"></textarea><button id="mk" style="width:100%;margin-top:10px">እቁብ ፍጠር</button></div><button class="alt" id="out" style="width:100%">ውጣ</button>'}
 function main(){var adm=E.adminUid==U.uid,mine=E.members.filter(function(m){return m.phone==PH}),h='';
 h+='<h1>'+esc(E.name)+'</h1><p class="sub">ቀን '+E.day+' ('+etS(curJD())+') · ሙሉ እጣ '+money(E.prize)+' · በቀን '+money(E.amount)+' · ስሪት 11</p>';
 if(adm)h+='<p class="note">የእቁብ ኮድ፡ <b>'+CODE+'</b> (ለአባላት ያካፍሉ)</p>';
