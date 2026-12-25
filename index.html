@@ -327,7 +327,7 @@ if(++i>22){clearInterval(t);rolling="";pick.ms.forEach(function(m){m.won=true});
 document.addEventListener("input",function(e){if(!E||!/^(fm|fd|tm|td)$/.test(e.target.id))return;var m=E.members.filter(function(x){return x.id==advFor})[0];if(!m)return;$("advp").textContent=advTxt(m,+$("fm").value,+$("fd").value,+$("tm").value,+$("td").value)});
 document.addEventListener("change",function(e){
 if(e.target.id=="lockSel"){try{localStorage.setItem(LKEY,e.target.value)}catch(x){}say("✓ ተቀምጧል");return}
-if(e.target.id=="advanceDays"&&E){var pma=E.members.filter(function(x){return x.id==$("payMember")?.value})[0]||E.members.filter(function(x){return x.phone==PH})[0];if(pma&&$("payAmount"))$("payAmount").value=Math.round(due(pma)*(+e.target.value||1)*100)/100;return}
+if(e.target.id=="advanceDays"&&E){var pma=E.members.filter(function(x){return x.id==($("payMember")||{}).value})[0]||E.members.filter(function(x){return x.phone==PH})[0];if(pma&&$("payAmount"))$("payAmount").value=Math.round(due(pma)*(+e.target.value||1)*100)/100;return}
 if(e.target.id=="payMember"&&E){var pmm=E.members.filter(function(x){return x.id==e.target.value})[0];if(pmm&&$("payAmount"))$("payAmount").value=Math.round(rem(pmm)*100)/100;return}
 if(!E||!U||E.adminUid!=U.uid)return;
 if(e.target.id=="hog"){E.ho=E.ho||{};E.ho.g=e.target.value;save();render();return}
