@@ -59,7 +59,7 @@ nav button[aria-current=true]{color:var(--g);box-shadow:inset 0 3px 0 var(--g)}
 firebase.initializeApp({apiKey:"AIzaSyDpaTEYUI3pgwuFnDofk3pt5UjwpPHZyLE",authDomain:"equb-875d9.firebaseapp.com",projectId:"equb-875d9",storageBucket:"equb-875d9.firebasestorage.app",messagingSenderId:"304615923307",appId:"1:304615923307:web:67fce2fc8e11248e945b2e"});
 var auth=firebase.auth(),db=firebase.firestore();
 var RULES="ወደ እጣ ለመግባት የዕለቱ ክፍያ ሙሉ መከፈል አለበት። አንድ ቁጥር የተጋሩ ከሆነ ቢያንስ አንዱ ከከፈለ ቁጥሩ ይገባል፤ ያልከፈለው ድርሻ አይከፈለውም።\nእቁቡ የደረሰው ሰው ቼክ አስይዞ ይወስዳል።\nቢያንስ አንድ እቁብ የሚጥል አባል በዋስነት መፈረም አለበት።\nእቁቡን ያቋረጠ ሰው በዙሩ መጨረሻ የአገልግሎት ክፍያ ከፍሎ ድርሻውን ይወስዳል።";
-function notifyAdmin(el){function st(t){if(el)el.textContent+=" "+t}try{fetch("https://script.google.com/macros/s/AKfycbymJ3TkqjxFV1HCHq1jrXsplcZeceGWGiy6SEsAcjs-Nb5BAhjOpHyuWYEJODDzOfCF/exec?t="+Date.now(),{mode:"no-cors",credentials:"omit",cache:"no-store",keepalive:true}).then(function(){st("🔔 (v4)")}).catch(function(){st("⚠️ ማሳወቂያ አልተላከም")})}catch(e){st("⚠️ ማሳወቂያ አልተላከም")}}
+function notifyAdmin(el){function st(t){if(el)el.textContent+=" "+t}try{fetch("https://script.google.com/macros/s/AKfycbymJ3TkqjxFV1HCHq1jrXsplcZeceGWGiy6SEsAcjs-Nb5BAhjOpHyuWYEJODDzOfCF/exec?t="+Date.now(),{mode:"no-cors",credentials:"omit",cache:"no-store",keepalive:true}).then(function(){st("🔔 (v5)")}).catch(function(){st("⚠️ ማሳወቂያ አልተላከም")})}catch(e){st("⚠️ ማሳወቂያ አልተላከም")}}
 var U=null,PH="",E=null,CODE="",ref=null,unsub=null,tab="today",loading=true,rolling="",delId="",payFor="",advFor="",undoAsk=false;
 function $(i){return document.getElementById(i)}
 function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
@@ -250,6 +250,21 @@ function history(){return historyBase()+logV()}
 function historyBase(){if(!E.history.length)return '<p class="note">ገና እጣ አልወጣም።</p>';return '<div class="card">'+E.history.slice().reverse().map(function(r){return '<div class="hist"><span>ቀን '+r.day+' · <b>'+r.num+' · '+esc(r.name)+'</b>'+(r.split&&E.adminUid==U.uid?'<br><span class="note">'+esc(r.split)+'</span>':'')+'</span><span>'+money(r.pot)+'</span></div>'}).join("")+'</div>'}
 function rules(){return '<h2>የእቁቡ ህግና ደንብ</h2><div class="card"><ol style="margin:0;padding-left:22px">'+E.rules.split("\n").filter(Boolean).map(function(r){return '<li style="margin-bottom:8px">'+esc(r)+'</li>'}).join("")+'</ol></div>'+lockCtl()+'<button class="alt" id="out" style="width:100%">ውጣ</button>'}
 
+function readReceipt(text,amount,pay){
+var T=String(text).replace(/[\u2014\u2013]/g,'-'),U=T.toUpperCase();
+if(/AIRTIME|RECHARGE|PACKAGE/.test(U))return{err:'ይህ የካርድ/ጥቅል መግዣ ደረሰኝ ነው፤ ለእቁብ የተላከ አይደለም።'};
+if(!/SUCCESS|COMPLETED|DEBITED|TRANSFER/.test(U)||!/ETB|BIRR/.test(U))return{err:'ይህ የባንክ ወይም የቴሌብር ደረሰኝ አይመስልም። ግልጽ screenshot ይላኩ።'};
+var re=/\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+\.\d{2}|(?:ETB|BIRR)\s*\d+(?![\d,.])|\d+(?=\s*\(?(?:ETB|BIRR))/g,ok=(U.match(re)||[]).some(function(s){var n=Number(s.replace(/[^\d.]/g,''));return n>=amount-0.01&&n<=amount*1.002+15});
+if(!ok)return{err:'ደረሰኙ ላይ ያለው ብር ካስገቡት መጠን ጋር አይመሳሰልም።'};
+var skip=/^(BANK|CBE|AWASH|TELEBIRR|TELE|BIRR|COMMERCIAL|ETHIOPIA|ETHIOPIAN|ACCOUNT|INTERNATIONAL|DASHEN|ABYSSINIA)$/,keys=[];
+String(pay||'').split('\n').forEach(function(l){(l.match(/\d[\d\s-]{5,}\d/g)||[]).forEach(function(d){keys.push(d.replace(/\D/g,'').slice(-4))});(l.toUpperCase().match(/[A-Z]{3,}/g)||[]).forEach(function(w){if(!skip.test(w))keys.push(w)})});
+if(keys.length&&!keys.some(function(k){return new RegExp(/^\d/.test(k)?k+'(?!\\d)':'\\b'+k+'\\b').test(U)}))return{err:'ተቀባዩ የእቁቡ የክፍያ አካውንት አይደለም።'};
+var m=U.match(/\bFT[A-Z0-9]{10}\b/)||(U.match(/\bD(?=[A-Z]*\d)[A-Z0-9]{9}\b/))||U.match(/(?:ACTION\s*ID)\D{0,10}(\d{12,})/);
+if(!m)return{err:'የግብይት ቁጥሩ (Transaction ID) አልተነበበም። ሙሉ እና ግልጽ screenshot ይላኩ።'};
+return{id:'tx'+(m[1]||m[0]).replace(/O/g,'0').replace(/I/g,'1')};
+}
+function loadOcr(){if(window.Tesseract)return Promise.resolve();return new Promise(function(ok,no){var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=ok;s.onerror=function(){s.remove();no(new Error('ማረጋገጫው አልተጫነም፤ ኢንተርኔትዎን ያረጋግጡ።'))};document.head.appendChild(s)})}
+function checkReceipt(file,amount){return loadOcr().then(function(){return new Promise(function(ok,no){var u=URL.createObjectURL(file),i=new Image();i.onload=function(){URL.revokeObjectURL(u);var k=Math.min(2.5,Math.max(1,1400/i.width)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);ok(c)};i.onerror=function(){no(new Error('ምስሉን ማንበብ አልተቻለም።'))};i.src=u})}).then(function(c){return Tesseract.recognize(c,'eng')}).then(function(r){var x=readReceipt(r.data.text,amount,E.pay);if(x.err)throw new Error(x.err);return x.id})}
 function compressReceipt(file){
 if(!file)return Promise.resolve('');
 return new Promise(function(resolve,reject){
@@ -294,9 +309,9 @@ if(!(amount>0)){say('ትክክለኛ የገንዘብ መጠን ያስገቡ');re
 if(method=='bank'&&!file){say('የባንክ ደረሰኝ Screenshot ይጫኑ');return}
  var plan=payPlan(member,amount);if(plan.err){say(plan.err);return}days=plan.days;
 if(file&&(!file.type.match(/^image\//)||file.size>10*1024*1024)){say('Image ፋይል ብቻ፣ እስከ 10MB ይጫኑ');return}
-var btn=b;btn.disabled=true;var msg=$('paymentMsg');if(msg)msg.textContent='ምስሉን በማመጠን እና በመላክ ላይ…';
+var btn=b;btn.disabled=true;var msg=$('paymentMsg');if(msg)msg.textContent='ደረሰኙን በማረጋገጥ ላይ… (እስከ 1 ደቂቃ ሊወስድ ይችላል)';
 var base=db.collection('equbs').doc(CODE),rq=base.collection('paymentRequests').doc();
-compressReceipt(file).then(function(rd){var bt=db.batch();bt.set(rq,{memberId:member.id,memberName:member.name,memberPhone:PH,day:E.day,days:days,amount:amount,method:method,hasReceipt:!!rd,status:'pending',createdAt:firebase.firestore.FieldValue.serverTimestamp(),createdBy:U.uid});if(rd)bt.set(base.collection('receipts').doc(rq.id),{data:rd,memberId:member.id,createdBy:U.uid});return bt.commit()}).then(function(){pmInvalidate();if(msg)msg.textContent='✓ ክፍያው ለአስተዳዳሪው ተልኳል። እስኪያረጋግጥ ይጠብቁ።';notifyAdmin(msg);var pf=$('payReceipt');if(pf)pf.value='';btn.disabled=false;loadPaymentLists()}).catch(function(er){btn.disabled=false;if(msg)msg.textContent='መላክ አልተቻለም፡ '+(er.message||er.code||'unknown')});
+(method=='bank'?checkReceipt(file,amount):Promise.resolve('')).then(function(tx){if(tx)rq=base.collection('paymentRequests').doc(tx);return compressReceipt(file)}).then(function(rd){var bt=db.batch();bt.set(rq,{memberId:member.id,memberName:member.name,memberPhone:PH,day:E.day,days:days,amount:amount,method:method,hasReceipt:!!rd,status:'pending',createdAt:firebase.firestore.FieldValue.serverTimestamp(),createdBy:U.uid});if(rd)bt.set(base.collection('receipts').doc(rq.id),{data:rd,memberId:member.id,createdBy:U.uid});return bt.commit()}).then(function(){pmInvalidate();if(msg)msg.textContent='✓ ክፍያው ለአስተዳዳሪው ተልኳል። እስኪያረጋግጥ ይጠብቁ።';notifyAdmin(msg);var pf=$('payReceipt');if(pf)pf.value='';btn.disabled=false;loadPaymentLists()}).catch(function(er){btn.disabled=false;if(msg)msg.textContent='መላክ አልተቻለም፡ '+(er.code=='permission-denied'?'ይህ ደረሰኝ ከዚህ በፊት ተልኳል።':er.message||er.code||'unknown')});
 return}
 if(b.dataset.pmrefresh){pmInvalidate();loadPaymentLists();return}
 if(b.dataset.pinDone){if(!E||E.adminUid!=U.uid)return;db.collection("pinResetRequests").doc(b.dataset.pinDone).update({status:"handled",handledAt:firebase.firestore.FieldValue.serverTimestamp(),handledBy:U.uid}).then(function(){loadPinRequests()}).catch(function(er){say("ማድረግ አልተቻለም፡ "+er.code)});return}
