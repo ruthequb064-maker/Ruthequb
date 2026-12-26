@@ -59,7 +59,7 @@ nav button[aria-current=true]{color:var(--g);box-shadow:inset 0 3px 0 var(--g)}
 firebase.initializeApp({apiKey:"AIzaSyDpaTEYUI3pgwuFnDofk3pt5UjwpPHZyLE",authDomain:"equb-875d9.firebaseapp.com",projectId:"equb-875d9",storageBucket:"equb-875d9.firebasestorage.app",messagingSenderId:"304615923307",appId:"1:304615923307:web:67fce2fc8e11248e945b2e"});
 var auth=firebase.auth(),db=firebase.firestore();
 var RULES="ወደ እጣ ለመግባት የዕለቱ ክፍያ ሙሉ መከፈል አለበት። አንድ ቁጥር የተጋሩ ከሆነ ቢያንስ አንዱ ከከፈለ ቁጥሩ ይገባል፤ ያልከፈለው ድርሻ አይከፈለውም።\nእቁቡ የደረሰው ሰው ቼክ አስይዞ ይወስዳል።\nቢያንስ አንድ እቁብ የሚጥል አባል በዋስነት መፈረም አለበት።\nእቁቡን ያቋረጠ ሰው በዙሩ መጨረሻ የአገልግሎት ክፍያ ከፍሎ ድርሻውን ይወስዳል።";
-function notifyAdmin(el){function st(t){if(el)el.textContent+=" "+t}try{fetch("https://script.google.com/macros/s/AKfycbymJ3TkqjxFV1HCHq1jrXsplcZeceGWGiy6SEsAcjs-Nb5BAhjOpHyuWYEJODDzOfCF/exec?t="+Date.now(),{mode:"no-cors",credentials:"omit",cache:"no-store",keepalive:true}).then(function(){st("🔔 (v6)")}).catch(function(){st("⚠️ ማሳወቂያ አልተላከም")})}catch(e){st("⚠️ ማሳወቂያ አልተላከም")}}
+function notifyAdmin(el){function st(t){if(el)el.textContent+=" "+t}try{fetch("https://script.google.com/macros/s/AKfycbymJ3TkqjxFV1HCHq1jrXsplcZeceGWGiy6SEsAcjs-Nb5BAhjOpHyuWYEJODDzOfCF/exec?t="+Date.now(),{mode:"no-cors",credentials:"omit",cache:"no-store",keepalive:true}).then(function(){st("🔔 (v7)")}).catch(function(){st("⚠️ ማሳወቂያ አልተላከም")})}catch(e){st("⚠️ ማሳወቂያ አልተላከም")}}
 var U=null,PH="",E=null,CODE="",ref=null,unsub=null,tab="today",loading=true,rolling="",delId="",payFor="",advFor="",undoAsk=false;
 function $(i){return document.getElementById(i)}
 function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
@@ -200,7 +200,7 @@ return '<div class="card"><div class="row" style="justify-content:space-between"
 function paymentHistory(m){
 return '<h2>የክፍያ ታሪክ</h2><div id="myPayments" class="card"><p class="note">የክፍያ ታሪክ በመጫን ላይ…</p></div>';
 }
-function paymentSubmit(L){var m=L[0],sel=L.length>1?'<label for="payMember">ለየትኛው ቁጥር</label><select id="payMember">'+L.map(function(x){return '<option value="'+esc(x.id)+'">'+x.num+' · '+esc(x.name)+' (ቀሪ '+money(rem(x))+')</option>'}).join('')+'</select>':'';
+function paymentSubmit(L){var m=L[0],sel=L.length>1?'<p><b>ለየትኛው ቁጥር? (አንድ ወይም ከዚያ በላይ ይምረጡ)</b></p>'+L.map(function(x,i){return '<label style="display:block;padding:6px 0"><input type="checkbox" class="pick" value="'+esc(x.id)+'"'+(i?'':' checked')+' style="width:auto;margin-right:8px">'+x.num+' · '+esc(x.name)+' (ቀሪ '+money(rem(x))+')</label>'}).join('')+'<button type="button" class="alt" id="pickAll">ሁሉንም ምረጥ</button>':'';
 return '<div class="card"><b>ክፍያ አስገባ</b>'+sel+'<label for="payAmount">የከፈሉት መጠን (ብር)</label><input id="payAmount" type="number" min="1" step="0.01" value="'+Math.round((rem(m)||due(m))*100)/100+'"><label for="payMethod">የክፍያ አይነት</label><select id="payMethod"><option value="bank">ባንክ / ቴሌብር</option><option value="cash">ካሽ</option></select><p id="dayp" class="note">'+payPlanText(m)+'</p><label for="payReceipt">የባንክ / ቴሌብር ደረሰኝ Screenshot</label><input id="payReceipt" type="file" accept="image/*"><p class="note">በባንክ ወይም በቴሌብር ከከፈሉ ደረሰኙን መጫን ግዴታ ነው። ከፍለዋል ካሉ የቀሪውን ብቻ ይላኩ። ምስሉ በራሱ ይጠቃለላል፤ ክፍያው Admin እስኪያረጋግጥ ድረስ Pending ይሆናል።</p><button id="submitPayment" data-member="'+esc(m.id)+'" style="width:100%">ክፍያ ላክ</button><p id="paymentMsg" class="note"></p></div>';
 }
 function adminPaymentRequests(){
@@ -268,6 +268,12 @@ function checkReceipt(file,amount){return loadOcr().then(function(){return new P
 function addPart(m,x,k){E.part=E.part||{};var c=E.part[m.id]||{};c[k]=(c[k]||0)+x;E.part[m.id]=c;if(cov(m)>=due(m)-0.001){E.paid=E.paid||{};E.paid[m.id]=k}}
 function applyPay(m,amt,k){var d=due(m),r=rem(m),f=startDay(m);if(f==E.day){if(amt<=r+0.01){addPart(m,amt,k);return}if(r<d-0.01){addPart(m,r,k);amt-=r;f=startDay(m)}}if(f>E.day&&m.credit){amt+=m.credit.amt;delete m.credit}var n=Math.floor((amt+0.01)/d),left=Math.round((amt-n*d)*100)/100;if(n==1&&f==E.day)addPart(m,d,k);else if(n){m.adv=m.adv||[];m.adv.push({from:f,to:f+n-1,days:n,amt:n*d,method:k,fj:curJD()+f-E.day,tj:curJD()+f-E.day+n-1,rec:E.day});E.advIn=E.advIn||[];E.advIn.push({id:m.id,amt:n*d,method:k,days:n});if(f==E.day){E.paid=E.paid||{};E.paid[m.id]='adv'}}if(left>0)m.credit={amt:left,method:k}}
 function useCredit(){E.members.forEach(function(m){var c=m.credit;if(!c||E.paid[m.id])return;var x=Math.min(c.amt,due(m));addPart(m,x,c.method);c.amt-=x;if(c.amt<=0.001)delete m.credit})}
+function needOf(m){return rem(m)||Math.max(0,due(m)-(m.credit?m.credit.amt:0))}
+function picked(fallback){var a=[].slice.call(document.querySelectorAll('.pick'));var ids=a.length?a.filter(function(c){return c.checked}).map(function(c){return c.value}):[fallback];return E.members.filter(function(m){return m.phone==PH&&ids.indexOf(m.id)>=0})}
+function total(L){return Math.round(L.reduce(function(t,m){return t+needOf(m)},0)*100)/100}
+function splitPay(L,amt){if(L.length<2)return[amt];var d=L.reduce(function(t,m){return t+due(m)},0),x=amt-total(L),k=Math.floor((x+0.01)/d),a=L.map(function(m){return needOf(m)+k*due(m)});a[0]+=x-k*d;return a.map(function(v){return Math.round(v*100)/100})}
+function payInfo(){var btn=$('submitPayment');if(!btn||!E)return;var L=picked(btn.dataset.member),a=+$('payAmount').value,t;if(!L.length)t='ቢያንስ አንድ ቁጥር ይምረጡ';else if(L.length>1)t='ጠቅላላ የሚከፈል፡ '+money(total(L))+(a<total(L)-0.01?' — መጠኑ አይበቃም':'');else{var p=payPlan(L[0],a);t=p.err||p.txt||''}$('dayp').textContent=t}
+function pickChanged(){var L=picked($('submitPayment').dataset.member);$('payAmount').value=L.length?Math.round((total(L)||due(L[0]))*100)/100:'';payInfo()}
 function compressReceipt(file){
 if(!file)return Promise.resolve('');
 return new Promise(function(resolve,reject){
@@ -304,24 +310,26 @@ if(b.id=="mk"){if(PH!=ADMIN)return;var ms=parse($("ls").value);if(!ms.length){sa
 var code=Math.random().toString(36).slice(2,8).toUpperCase();
 var d0={name:$("nm").value.trim()||"እቁብ",prize:Math.max(1,+$("pz").value||6000),amount:Math.max(1,+$("am").value||50),adminUid:U.uid,day:1,paid:{},members:ms,history:[],winner:"",winNum:0,winPrize:0,winSplit:"",ho:{check:false,g:""},rules:RULES};d0.memberPhones=phones(ms);
 db.collection("equbs").doc(code).set(d0).then(function(){return db.collection("users").doc(U.uid).set({eq:code})}).then(function(){loading=true;render();watch(code)}).catch(function(er){say("አልተሳካም፡ "+er.code)});return}
-if(b.id=='submitPayment'){
-var mid=$('payMember')?$('payMember').value:b.dataset.member,member=E&&E.members.filter(function(m){return m.id==mid&&m.phone==PH})[0];
-if(!member){say('የአባል መረጃ አልተገኘም');return}
-var amount=Number($('payAmount').value),method=$('payMethod').value,file=$('payReceipt').files[0],days=1;
+if(b.id=='pickAll'){[].forEach.call(document.querySelectorAll('.pick'),function(c){c.checked=true});pickChanged();return}
+ if(b.id=='submitPayment'){
+var list=E?picked(b.dataset.member):[],member=list[0];
+if(!member){say('ቢያንስ አንድ ቁጥር ይምረጡ');return}
+ var amount=Number($('payAmount').value),method=$('payMethod').value,file=$('payReceipt').files[0],days=1;
 if(!(amount>0)){say('ትክክለኛ የገንዘብ መጠን ያስገቡ');return}
 if(method=='bank'&&!file){say('የባንክ ደረሰኝ Screenshot ይጫኑ');return}
- var plan=payPlan(member,amount);if(plan.err){say(plan.err);return}days=plan.days;
+ if(list.length>1&&amount<total(list)-0.01){say('መጠኑ ለተመረጡት ሁሉ አይበቃም። የሚያስፈልገው '+money(total(list)));return}var parts=splitPay(list,amount),plans=list.map(function(m,i){return payPlan(m,parts[i])}),bad=plans.filter(function(p){return p.err})[0];if(bad){say(bad.err);return}
 if(file&&(!file.type.match(/^image\//)||file.size>10*1024*1024)){say('Image ፋይል ብቻ፣ እስከ 10MB ይጫኑ');return}
 var btn=b;btn.disabled=true;var msg=$('paymentMsg');if(msg)msg.textContent='ደረሰኙን በማረጋገጥ ላይ… (እስከ 1 ደቂቃ ሊወስድ ይችላል)';
 var base=db.collection('equbs').doc(CODE),rq=base.collection('paymentRequests').doc();
-(method=='bank'?checkReceipt(file,amount):Promise.resolve('')).then(function(tx){if(tx)rq=base.collection('paymentRequests').doc(tx);return compressReceipt(file)}).then(function(rd){var bt=db.batch();bt.set(rq,{memberId:member.id,memberName:member.name,memberPhone:PH,day:E.day,days:days,amount:amount,method:method,hasReceipt:!!rd,status:'pending',createdAt:firebase.firestore.FieldValue.serverTimestamp(),createdBy:U.uid});if(rd)bt.set(base.collection('receipts').doc(rq.id),{data:rd,memberId:member.id,createdBy:U.uid});return bt.commit()}).then(function(){pmInvalidate();if(msg)msg.textContent='✓ ክፍያው ለአስተዳዳሪው ተልኳል። እስኪያረጋግጥ ይጠብቁ።';notifyAdmin(msg);var pf=$('payReceipt');if(pf)pf.value='';btn.disabled=false;loadPaymentLists()}).catch(function(er){btn.disabled=false;if(msg)msg.textContent='መላክ አልተቻለም፡ '+(er.code=='permission-denied'?'ይህ ደረሰኝ ከዚህ በፊት ተልኳል።':er.message||er.code||'unknown')});
+(method=='bank'?checkReceipt(file,amount):Promise.resolve('')).then(function(tx){if(tx)rq=base.collection('paymentRequests').doc(tx);return compressReceipt(file)}).then(function(rd){var bt=db.batch();list.forEach(function(m,i){var q=i?base.collection('paymentRequests').doc(rq.id+'_'+(i+1)):rq;bt.set(q,{memberId:m.id,memberName:m.name,memberPhone:PH,day:E.day,days:plans[i].days,amount:parts[i],method:method,hasReceipt:!!rd,status:'pending',createdAt:firebase.firestore.FieldValue.serverTimestamp(),createdBy:U.uid});if(rd)bt.set(base.collection('receipts').doc(q.id),{data:rd,memberId:m.id,createdBy:U.uid})});return bt.commit()}).then(function(){pmInvalidate();if(msg)msg.textContent='✓ ክፍያው ለአስተዳዳሪው ተልኳል። እስኪያረጋግጥ ይጠብቁ።';notifyAdmin(msg);var pf=$('payReceipt');if(pf)pf.value='';btn.disabled=false;loadPaymentLists()}).catch(function(er){btn.disabled=false;if(msg)msg.textContent='መላክ አልተቻለም፡ '+(er.code=='permission-denied'?'ይህ ደረሰኝ ከዚህ በፊት ተልኳል።':er.message||er.code||'unknown')});
 return}
 if(b.dataset.pmrefresh){pmInvalidate();loadPaymentLists();return}
 if(b.dataset.pinDone){if(!E||E.adminUid!=U.uid)return;db.collection("pinResetRequests").doc(b.dataset.pinDone).update({status:"handled",handledAt:firebase.firestore.FieldValue.serverTimestamp(),handledBy:U.uid}).then(function(){loadPinRequests()}).catch(function(er){say("ማድረግ አልተቻለም፡ "+er.code)});return}
 if(b.dataset.receipt){var rid=b.dataset.receipt,holder=$('rc_'+rid);if(!holder)return;if(holder.innerHTML){holder.innerHTML='';b.textContent='ደረሰኝ አሳይ';return}b.textContent='በመጫን ላይ…';
 db.collection('equbs').doc(CODE).collection('receipts').doc(rid).get().then(function(d){b.textContent='ደረሰኝ ዝጋ';var u=d.exists?String(d.data().data||''):'';if(!/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(u)){holder.textContent='ደረሰኝ አልተገኘም';return}holder.innerHTML='<img src="'+u+'" alt="ደረሰኝ" style="width:100%;max-width:420px;border-radius:8px;border:1px solid var(--line);margin-top:8px">'}).catch(function(er){b.textContent='ደረሰኝ አሳይ';say('መጫን አልተቻለም፡ '+er.code)});return}
 if(b.dataset.approve||b.dataset.reject){if(!E||E.adminUid!=U.uid)return;var pid=b.dataset.approve||b.dataset.reject,approve=!!b.dataset.approve,pr=db.collection('equbs').doc(CODE).collection('paymentRequests').doc(pid);b.disabled=true;
-pr.get().then(function(ds){if(!ds.exists||ds.data().status!='pending')return;var r=ds.data();return pr.update({status:approve?'approved':'rejected',reviewedAt:firebase.firestore.FieldValue.serverTimestamp(),reviewedBy:U.uid}).then(function(){if(!approve)return;if(r.day!=E.day){say('✓ ጸድቋል፤ ግን ይህ የቀን '+r.day+' ክፍያ ነው (አሁን ቀን '+E.day+')፣ በዛሬ ሂሳብ አልገባም።');return}var pmem=E.members.filter(function(m){return m.id==r.memberId})[0];if(!pmem)return;applyPay(pmem,Number(r.amount),r.method=='cash'?'cash':'bank');return save()})}).then(function(){pmInvalidate();render()}).catch(function(er){say('ማረጋገጥ አልተቻለም፡ '+er.code)});return}
+var col=pr.parent,root=pid.split('_')[0],id=firebase.firestore.FieldPath.documentId();
+Promise.all([col.doc(root).get(),col.where(id,'>=',root+'_').where(id,'<',root+'_~').get()]).then(function(x){var docs=[x[0]].concat(x[1].docs).filter(function(d){return d.exists&&d.data().status=='pending'});if(!docs.length)return;var bt=db.batch();docs.forEach(function(d){bt.update(d.ref,{status:approve?'approved':'rejected',reviewedAt:firebase.firestore.FieldValue.serverTimestamp(),reviewedBy:U.uid})});return bt.commit().then(function(){if(!approve)return;var done=0,old=0;docs.forEach(function(d){var r=d.data();if(r.day!=E.day){old++;return}var pm2=E.members.filter(function(m){return m.id==r.memberId})[0];if(!pm2)return;applyPay(pm2,Number(r.amount),r.method=='cash'?'cash':'bank');done++});if(old)say('✓ ጸድቋል፤ ግን የሌላ ቀን ክፍያ በዛሬ ሂሳብ አልገባም።');if(done)return save()})}).then(function(){pmInvalidate();render()}).catch(function(er){say('ማረጋገጥ አልተቻለም፡ '+er.code)});return}
 if(!E||E.adminUid!=U.uid)return;
 if(b.dataset.del){var di=b.dataset.del;if(delId==di){E.members=E.members.filter(function(x){return x.id!=di});delete E.paid[di];delId="";save();render()}else{delId=di;render()}return}
 if(b.dataset.share){var mm=E.members.filter(function(x){return x.id==b.dataset.share})[0];if(mm){var c=[1,0.5,0.25],k=c.indexOf(mm.share),oth=E.members.filter(function(x){return x.num==mm.num&&x!==mm}).reduce(function(t,x){return t+x.share},0);for(var u=1;u<=3;u++){var nx=c[(k+u)%3];if(oth+nx<=1.0001){mm.share=nx;break}}save();render()}return}
@@ -347,7 +355,7 @@ document.addEventListener("input",function(e){if(!E||!/^(fm|fd|tm|td)$/.test(e.t
 document.addEventListener("change",function(e){
 if(e.target.id=="lockSel"){try{localStorage.setItem(LKEY,e.target.value)}catch(x){}say("✓ ተቀምጧል");return}
 if(e.target.id=="advanceDays"&&E){var pma=E.members.filter(function(x){return x.id==($("payMember")||{}).value})[0]||E.members.filter(function(x){return x.phone==PH})[0];if(pma&&$("payAmount"))$("payAmount").value=Math.round(due(pma)*(+e.target.value||1)*100)/100;return}
-if(e.target.id=="payMember"&&E){var pmm=E.members.filter(function(x){return x.id==e.target.value})[0];if(pmm&&$("payAmount"))$("payAmount").value=Math.round(rem(pmm)*100)/100;return}
+if(e.target.classList&&e.target.classList.contains("pick")&&E){pickChanged();return}
 if(!E||!U||E.adminUid!=U.uid)return;
 if(e.target.id=="hog"){E.ho=E.ho||{};E.ho.g=e.target.value;save();render();return}
 if(e.target.dataset&&e.target.dataset.jd){var dd=Math.floor(+$("jdy").value),dmo=+$("jm").value,dy=Math.floor(+$("jyy").value);if(!(dd>=1&&dd<=(dmo==13?6:30))||!(dy>1900)){say("ቀኑን በትክክል ያስገቡ");return}E.jd=etJD(dy,dmo,dd);save();render();say("✓ የዛሬ ቀን ተቀምጧል");return}
@@ -358,7 +366,7 @@ if(e.target.dataset&&e.target.dataset.ph){var m=E.members.filter(function(x){ret
 setInterval(function(){if(document.visibilityState=="visible"&&!lockExpired())seen()},10000);
 document.addEventListener("visibilitychange",function(){if(document.visibilityState=="hidden")seen();else if(U&&!locked&&lockExpired())lock()});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});
-document.addEventListener("input",function(e){if(e.target.id!="payAmount"||!E)return;var id=$("submitPayment").dataset.member,m=E.members.filter(function(x){return x.id==id})[0];if(!m)return;var p=payPlan(m,+e.target.value);$("dayp").textContent=p.err||p.txt||""});
+document.addEventListener("input",function(e){if(e.target.id=="payAmount"&&E)payInfo()});
 var shownDay=todayJD();setInterval(function(){var d=todayJD();if(d!=shownDay){shownDay=d;if(E&&!locked)render()}},30000);
 </script>
 </body>
