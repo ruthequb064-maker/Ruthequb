@@ -48,6 +48,23 @@ nav button{flex:1;background:none;color:var(--mute);border-radius:0;padding:14px
 nav button[aria-current=true]{color:var(--g);box-shadow:inset 0 3px 0 var(--g)}
 .hist{padding:10px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
 .note{color:var(--mute);font-size:14px}\n.toptools{display:flex;gap:8px;justify-content:flex-end;margin:4px 0 8px}.toptools button{padding:7px 10px;font-size:13px}
+
+nav{left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));border:1px solid var(--line);border-radius:26px;padding:0;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+nav button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px;font-size:12px;min-width:0}
+nav button::before{content:"";width:22px;height:22px;padding:0;background:currentColor;-webkit-mask:var(--ic) center/22px no-repeat;mask:var(--ic) center/22px no-repeat}
+nav button[aria-current=true]{box-shadow:none;font-weight:700}
+nav button[aria-current=true]::before{width:50px;height:50px;margin-top:-30px;border-radius:50%;background-color:var(--g);background-position:center;background-size:24px;background-repeat:no-repeat;-webkit-mask:none;mask:none;box-shadow:0 0 0 6px var(--bg),0 6px 18px rgba(15,92,77,.55)}
+body{padding-bottom:40px}
+nav button[data-tab=today]{--ic:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 11l9-8 9 8v10h-6v-6H9v6H3z'/></svg>")}
+nav button[data-tab=today][aria-current=true]::before{background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 11l9-8 9 8v10h-6v-6H9v6H3z'/></svg>")}
+nav button[data-tab=draw]{--ic:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='9' width='18' height='12' rx='2'/><path d='M3 13h18M12 9v12M12 9C8 9 6 3 9 3s3 6 3 6 0-6 3-6 1 6-3 6'/></svg>")}
+nav button[data-tab=draw][aria-current=true]::before{background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='9' width='18' height='12' rx='2'/><path d='M3 13h18M12 9v12M12 9C8 9 6 3 9 3s3 6 3 6 0-6 3-6 1 6-3 6'/></svg>")}
+nav button[data-tab=members]{--ic:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='9' cy='8' r='4'/><path d='M2 21c0-8 14-8 14 0M17 4c4 1 4 7 0 8M22 21c0-4-2-6-4-7'/></svg>")}
+nav button[data-tab=members][aria-current=true]::before{background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='9' cy='8' r='4'/><path d='M2 21c0-8 14-8 14 0M17 4c4 1 4 7 0 8M22 21c0-4-2-6-4-7'/></svg>")}
+nav button[data-tab=history]{--ic:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='9'/><path d='M12 7v5l4 2'/></svg>")}
+nav button[data-tab=history][aria-current=true]::before{background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='9'/><path d='M12 7v5l4 2'/></svg>")}
+nav button[data-tab=rules]{--ic:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M5 3h14v18H5zM9 8h6M9 12h6M9 16h4'/></svg>")}
+nav button[data-tab=rules][aria-current=true]::before{background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M5 3h14v18H5zM9 8h6M9 12h6M9 16h4'/></svg>")}
 </style>
 </head>
 <body>
@@ -59,7 +76,7 @@ nav button[aria-current=true]{color:var(--g);box-shadow:inset 0 3px 0 var(--g)}
 firebase.initializeApp({apiKey:"AIzaSyDpaTEYUI3pgwuFnDofk3pt5UjwpPHZyLE",authDomain:"equb-875d9.firebaseapp.com",projectId:"equb-875d9",storageBucket:"equb-875d9.firebasestorage.app",messagingSenderId:"304615923307",appId:"1:304615923307:web:67fce2fc8e11248e945b2e"});
 var auth=firebase.auth(),db=firebase.firestore();
 var RULES="ወደ እጣ ለመግባት የዕለቱ ክፍያ ሙሉ መከፈል አለበት። አንድ ቁጥር የተጋሩ ከሆነ ቢያንስ አንዱ ከከፈለ ቁጥሩ ይገባል፤ ያልከፈለው ድርሻ አይከፈለውም።\nእቁቡ የደረሰው ሰው ቼክ አስይዞ ይወስዳል።\nቢያንስ አንድ እቁብ የሚጥል አባል በዋስነት መፈረም አለበት።\nእቁቡን ያቋረጠ ሰው በዙሩ መጨረሻ የአገልግሎት ክፍያ ከፍሎ ድርሻውን ይወስዳል።";
-function notifyAdmin(el){function st(t){if(el)el.textContent+=" "+t}try{fetch("https://script.google.com/macros/s/AKfycbymJ3TkqjxFV1HCHq1jrXsplcZeceGWGiy6SEsAcjs-Nb5BAhjOpHyuWYEJODDzOfCF/exec?t="+Date.now(),{mode:"no-cors",credentials:"omit",cache:"no-store",keepalive:true}).then(function(){st("🔔 (v13)")}).catch(function(){st("⚠️ ማሳወቂያ አልተላከም")})}catch(e){st("⚠️ ማሳወቂያ አልተላከም")}}
+function notifyAdmin(el){function st(t){if(el)el.textContent+=" "+t}try{fetch("https://script.google.com/macros/s/AKfycbymJ3TkqjxFV1HCHq1jrXsplcZeceGWGiy6SEsAcjs-Nb5BAhjOpHyuWYEJODDzOfCF/exec?t="+Date.now(),{mode:"no-cors",credentials:"omit",cache:"no-store",keepalive:true}).then(function(){st("🔔 (v14)")}).catch(function(){st("⚠️ ማሳወቂያ አልተላከም")})}catch(e){st("⚠️ ማሳወቂያ አልተላከም")}}
 var U=null,PH="",E=null,CODE="",ref=null,unsub=null,tab="today",loading=true,rolling="",delId="",payFor="",advFor="",undoAsk=false;
 function $(i){return document.getElementById(i)}
 function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
