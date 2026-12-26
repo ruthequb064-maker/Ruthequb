@@ -59,7 +59,7 @@ nav button[aria-current=true]{color:var(--g);box-shadow:inset 0 3px 0 var(--g)}
 firebase.initializeApp({apiKey:"AIzaSyDpaTEYUI3pgwuFnDofk3pt5UjwpPHZyLE",authDomain:"equb-875d9.firebaseapp.com",projectId:"equb-875d9",storageBucket:"equb-875d9.firebasestorage.app",messagingSenderId:"304615923307",appId:"1:304615923307:web:67fce2fc8e11248e945b2e"});
 var auth=firebase.auth(),db=firebase.firestore();
 var RULES="ወደ እጣ ለመግባት የዕለቱ ክፍያ ሙሉ መከፈል አለበት። አንድ ቁጥር የተጋሩ ከሆነ ቢያንስ አንዱ ከከፈለ ቁጥሩ ይገባል፤ ያልከፈለው ድርሻ አይከፈለውም።\nእቁቡ የደረሰው ሰው ቼክ አስይዞ ይወስዳል።\nቢያንስ አንድ እቁብ የሚጥል አባል በዋስነት መፈረም አለበት።\nእቁቡን ያቋረጠ ሰው በዙሩ መጨረሻ የአገልግሎት ክፍያ ከፍሎ ድርሻውን ይወስዳል።";
-function notifyAdmin(el){function st(t){if(el)el.textContent+=" "+t}try{fetch("https://script.google.com/macros/s/AKfycbymJ3TkqjxFV1HCHq1jrXsplcZeceGWGiy6SEsAcjs-Nb5BAhjOpHyuWYEJODDzOfCF/exec?t="+Date.now(),{mode:"no-cors",credentials:"omit",cache:"no-store",keepalive:true}).then(function(){st("🔔 (v10)")}).catch(function(){st("⚠️ ማሳወቂያ አልተላከም")})}catch(e){st("⚠️ ማሳወቂያ አልተላከም")}}
+function notifyAdmin(el){function st(t){if(el)el.textContent+=" "+t}try{fetch("https://script.google.com/macros/s/AKfycbymJ3TkqjxFV1HCHq1jrXsplcZeceGWGiy6SEsAcjs-Nb5BAhjOpHyuWYEJODDzOfCF/exec?t="+Date.now(),{mode:"no-cors",credentials:"omit",cache:"no-store",keepalive:true}).then(function(){st("🔔 (v11)")}).catch(function(){st("⚠️ ማሳወቂያ አልተላከም")})}catch(e){st("⚠️ ማሳወቂያ አልተላከም")}}
 var U=null,PH="",E=null,CODE="",ref=null,unsub=null,tab="today",loading=true,rolling="",delId="",payFor="",advFor="",undoAsk=false;
 function $(i){return document.getElementById(i)}
 function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
@@ -367,6 +367,16 @@ setInterval(function(){if(document.visibilityState=="visible"&&!lockExpired())se
 document.addEventListener("visibilitychange",function(){if(document.visibilityState=="hidden")seen();else if(U&&!locked&&lockExpired())lock()});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});
 document.addEventListener("input",function(e){if(e.target.id=="payAmount"&&E)payInfo()});
+var drawBusy=false;
+function drawShow(){var r=E.history[E.history.length-1],key='draw_'+CODE,tag=E.history.length+':'+r.day+':'+r.num,old='';try{old=localStorage.getItem(key)||''}catch(e){}if(old==tag||drawBusy)return;try{localStorage.setItem(key,tag)}catch(e){}if(r.day<E.day-1)return;drawBusy=true;
+var names=E.members.map(function(m){return m.name}),o=document.createElement('div'),n=0;o.style.cssText='position:fixed;inset:0;z-index:99;background:rgba(8,50,35,.96);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px';o.innerHTML='<h2>🎲 እጣ እየወጣ ነው…</h2><p style="font-size:28px;font-weight:bold"></p>';document.body.appendChild(o);var p=o.querySelector('p');
+var t=setInterval(function(){p.textContent=names[Math.floor(Math.random()*names.length)]||'';if(++n>35){clearInterval(t);o.querySelector('h2').textContent='🎉 አሸናፊ';p.textContent=r.num+' · '+r.name;var b=document.createElement('button');b.textContent='ዝጋ';b.onclick=function(){o.remove();drawBusy=false};o.appendChild(b)}},110)}
+function extras(){var btn=$('submitPayment');if(!E||!U||E.adminUid==U.uid)return;if(E.history.length)drawShow();if(!btn||$('myx'))return;var card=btn.closest('.card'),L=E.members.filter(function(m){return m.phone==PH}),rounds=lots().length||1;
+var h=L.map(function(m){var d=Math.floor(totalPaid(m)/due(m)+0.001),pc=Math.min(100,Math.round(d/rounds*100));return '<div class="card"><b>📊 የእኔ እቁብ · '+esc(m.name)+'</b><p>የከፈሉት፡ '+d+' ከ '+rounds+' ቀን · ቀሪ '+Math.max(0,rounds-d)+' ቀን</p><div style="background:#ddd;border-radius:8px;height:12px"><div style="width:'+pc+'%;height:12px;border-radius:8px;background:#1b7a4b"></div></div>'+(E.paid[m.id]?'<p><b>✅ የዛሬውን ከፍለዋል</b></p><button type="button" class="alt" data-sharepaid="'+esc(m.id)+'">ማረጋገጫውን አጋራ</button>':'')+'</div>'}).join('');
+var w=E.history[E.history.length-1];if(w)h+='<div class="card"><b>🏆 የመጨረሻ አሸናፊ፡ '+w.num+' · '+esc(w.name)+'</b><button type="button" class="alt" data-sharewin="1">በTelegram አጋራ</button></div>';
+var box=document.createElement('div');box.id='myx';box.innerHTML=h;card.parentNode.insertBefore(box,card)}
+var baseRender=render;render=function(){baseRender.apply(this,arguments);extras()};
+document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b||!E)return;if(b.dataset.sharepaid){var m=E.members.filter(function(x){return x.id==b.dataset.sharepaid})[0];if(m)share('✅ '+m.name+' የእቁብ '+E.name+' ቀን '+E.day+' ክፍያ ከፍለዋል።')}if(b.dataset.sharewin){var w=E.history[E.history.length-1];share('🎉 እቁብ '+E.name+' ቀን '+w.day+' አሸናፊ፡ '+w.num+' · '+w.name+' ('+money(w.pot)+')')}});
 var shownDay=todayJD();setInterval(function(){var d=todayJD();if(d!=shownDay){shownDay=d;if(E&&!locked)render()}},30000);
 </script>
 </body>
