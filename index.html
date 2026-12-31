@@ -485,8 +485,8 @@ db.collection('equbs').doc(c).collection('public').doc('lots').get({source:'serv
 send.onclick=function(){var n=$('jn').value.trim(),v=Number(num.value),m=$('jm');if(!n){m.textContent='ስምዎን ያስገቡ';return}if(!v){m.textContent='የእጣ ቁጥር ይምረጡ';return}send.disabled=true;joinRef(c).doc(U.uid).set({name:n,phone:PH,share:Number(sh.value),num:v,createdAt:firebase.firestore.FieldValue.serverTimestamp()}).then(function(){m.textContent='✓ ጥያቄዎ ተልኳል (ቁጥር '+v+')። አስተዳዳሪው ሲፈቅድ ይግቡ።'}).catch(function(e){send.disabled=false;m.textContent='መላክ አልተቻለም፡ '+e.code})}};
 var shownDay=todayJD();setInterval(function(){var d=todayJD();if(d!=shownDay){shownDay=d;if(E&&!locked)render()}},30000);
 
-var noticeDraft=null,baseRender=render;
-render=function(){baseRender();noticeUI()};
+var noticeDraft=null,noticeBase=render;
+render=function(){noticeBase();noticeUI()};
 function noticeUI(){var a=$('app');if(loading||!U||locked||!E)return;
 var adm=E.adminUid==U.uid,n=E.notice,box=document.createElement('div'),h='<div style="text-align:right"><button id="reload" class="alt">🔄 አድስ</button></div>';
 if(n&&n.text)h+='<div class="card" style="border:2px solid #e0a100"><b>📢 ማስታወቂያ</b> <span class="note">'+esc(n.day||'')+'</span><p style="white-space:pre-line">'+esc(n.text)+'</p></div>';
