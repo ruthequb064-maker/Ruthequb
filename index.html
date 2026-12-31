@@ -135,12 +135,12 @@ auth.onAuthStateChanged(function(u){U=u;stop();E=null;if(!u){locked=false;loadin
 
 
 
-var APP_LANG="am";
+var APP_LANG="am";try{APP_LANG=localStorage.getItem("equb-lang")||"am"}catch(e){}
 function applyTheme(){var th="light";try{th=localStorage.getItem("equb-theme")||"light"}catch(e){}document.documentElement.setAttribute("data-theme",th)}
 applyTheme();
-function toolsBar(){return '<div class="toptools"><button class="alt" id="themeToggle">🌙 / ☀️</button><button class="alt" id="langToggle">አማርኛ / English</button></div>'}
+function toolsBar(){return '<div class="toptools"><button class="alt" id="themeToggle">🌙 / ☀️</button><button class="alt" id="langToggle">አማርኛ / Oromoo / English</button></div>'}
 function translatePage(){
- if(APP_LANG!=="en")return;
+ if(APP_LANG==="am")return;
  var dict={
  "እቁብ":"Equb","ሩት እቁብ":"Ruth Equb","ዛሬ":"Today","እጣ":"Draw","አባላት":"Members","ታሪክ":"History","ህጎች":"Rules",
  "የኔ ሁኔታ":"My status","የእርስዎ ሁኔታ":"Your status","ጠቅላላ የጣሉት ብር":"Total you have paid (ETB)","የከፈሉ":"Paid","የተሰበሰበ":"Collected",
@@ -163,6 +163,7 @@ function translatePage(){
  "የዛሬ መዋጮ":"Today's contribution","ቀሪ":"Remaining","የክፍያ ማረጋገጫ":"Payment confirmation",
  "በካሽ":"Cash","በባንክ":"Bank","ከቀየሩ በኋላ ከሳጥኑ ውጭ ይንኩ።":"Tap outside the field after making changes."
  };
+ if(APP_LANG==="om"){dict={};"እቁብ=Iqubii|ሩት እቁብ=Iqubii Ruut|ዛሬ=Har'a|እጣ=Carraa|አባላት=Miseensota|ታሪክ=Seenaa|ህጎች=Seera|የኔ ሁኔታ=Haala koo|የእርስዎ ሁኔታ=Haala keessan|ጠቅላላ የጣሉት ብር=Qarshii waliigalaa kaffaltan|የከፈሉ=Kan kaffalan|የተሰበሰበ=Kan walitti qabame|ክፍያ አስገባ=Kaffaltii galchi|የከፈሉት መጠን (ብር)=Hamma kaffaltan (qarshii)|የክፍያ አይነት=Gosa kaffaltii|ባንክ / ቴሌብር=Baankii / Telebirr|ባንክ=Baankii|ካሽ=Callaa|ክፍያ ላክ=Kaffaltii ergi|ስልክ ቁጥር=Lakkoofsa bilbilaa|ግባ=Seeni|ውጣ=Ba'i|አልከፈለም=Hin kaffalle|ከፍሏል=Kaffaleera|የክፍያ ታሪክ=Seenaa kaffaltii|የክፍያ አካውንት=Herrega kaffaltii|የክፍያ ማረጋገጫዎች=Mirkaneessa kaffaltii|ደረሰኝ አሳይ=Ragaa kaffaltii agarsiisi|አጽድቅ=Mirkaneessi|ከልክል=Didi|ተፈቅዷል=Mirkanaa'eera|ተከልክሏል=Kufaa ta'eera|በመጠባበቅ ላይ=Eeggachaa jira|ቀጣይ ቀን=Guyyaa itti aanu|የዛሬ መዋጮ=Buusii har'aa|ቀሪ=Hafe|ቅዳ=Garagalchi|የባንክ / ቴሌብር ደረሰኝ Screenshot=Screenshot ragaa Baankii / Telebirr|🔄 አድስ=🔄 Haaromsi|📢 ማስታወቂያ=📢 Beeksisa|ለሁሉም ላክ=Hundaaf ergi|አጥፋ=Haqi".split("|").forEach(function(p){var k=p.split("=");dict[k[0]]=k[1]})}
  var walker=document.createTreeWalker(document.getElementById("app"),NodeFilter.SHOW_TEXT);
  var nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
  nodes.forEach(function(n){var v=n.nodeValue.trim();if(dict[v])n.nodeValue=n.nodeValue.replace(v,dict[v])});
@@ -324,7 +325,7 @@ img.src=objectUrl;
 
 document.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;
 if(b.id=="themeToggle"){var th=document.documentElement.getAttribute("data-theme")=="dark"?"light":"dark";document.documentElement.setAttribute("data-theme",th);try{localStorage.setItem("equb-theme",th)}catch(x){}return}
-if(b.id=="langToggle"){APP_LANG=APP_LANG=="am"?"en":"am";render();return}
+if(b.id=="langToggle"){APP_LANG=APP_LANG=="am"?"om":APP_LANG=="om"?"en":"am";try{localStorage.setItem("equb-lang",APP_LANG)}catch(e){}render();return}
 if(b.dataset.tab){tab=b.dataset.tab;undoAsk=false;render();return}
 if(b.dataset.copy){var cv=b.dataset.copy;if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(cv).then(function(){b.textContent="✓ ተቀድቷል"}).catch(function(){b.textContent=cv})}else{b.textContent=cv}return}
  if(b.id=="in"){var p=ph($("ph").value),pin=$("pin").value.trim(),cd=$("cd").value.trim().toUpperCase();if(!p){say("ትክክለኛ የስልክ ቁጥር ያስገቡ");return}if(!/^\d{6}$/.test(pin)){say("ሚስጥር ቁጥር 6 ቁጥር መሆን አለበት");return}seen();pend={code:cd,isNew:false};var em=p+"@equb.app",wrong="ስልክ ቁጥር ወይም ሚስጥር ቁጥር ትክክል አይደለም።";auth.signInWithEmailAndPassword(em,pin).catch(function(){if(p==ADMIN){pend=null;say(wrong);return}pend.isNew=true;auth.createUserWithEmailAndPassword(em,pin).catch(function(er){pend=null;say(er.code=="auth/email-already-in-use"?wrong:"አልተሳካም፡ "+er.code)})});return}
@@ -491,7 +492,7 @@ function noticeUI(){var a=$('app');if(loading||!U||locked||!E)return;
 var adm=E.adminUid==U.uid,n=E.notice,box=document.createElement('div'),h='<div style="text-align:right"><button id="reload" class="alt">🔄 አድስ</button></div>';
 if(n&&n.text)h+='<div class="card" style="border:2px solid #e0a100"><b>📢 ማስታወቂያ</b> <span class="note">'+esc(n.day||'')+'</span><p style="white-space:pre-line">'+esc(n.text)+'</p></div>';
 if(adm)h+='<div class="card"><b>ለእቁብተኞች ማስታወቂያ</b><textarea id="noticeText" rows="3" maxlength="500" style="width:100%;box-sizing:border-box" placeholder="መልዕክትዎን ይጻፉ">'+esc(noticeDraft===null?(n&&n.text||''):noticeDraft)+'</textarea><button id="noticeSend">ለሁሉም ላክ</button> '+(n&&n.text?'<button id="noticeDel" class="alt">አጥፋ</button>':'')+'<p class="note" id="noticeMsg"></p></div>';
-box.innerHTML=h;a.insertBefore(box,a.firstChild);
+box.innerHTML=h;a.insertBefore(box,a.firstChild);translatePage();
 $('reload').onclick=function(){location.reload()};
 if(!adm)return;
 function put(v){$('noticeMsg').textContent='በመላክ ላይ…';ref.update({notice:v}).then(function(){noticeDraft=null;E.notice=v;render()}).catch(function(e){var m=$('noticeMsg');if(m)m.textContent='አልተሳካም፡ '+e.code})}
